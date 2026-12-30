@@ -96,7 +96,10 @@ test('desktop and mobile views support empty, busy, shop, dice, late-game and al
  for(const m of [false,true])for(const deck of [false,true])for(let step=0;step<6;step++){
   Object.assign(s,{spins:step,dice:step,dieStage:step%3,runSummits:step*6,workers:[0,2,8,40],obols:step*1234})
   const ui={deck,tab:step%4,qty:step%3,training:step===5,stock:step,spinning:step===4,wallet:s.obols,height:step*12,jackpot:step,streak:step%3}
-  const svg=Object.values(tableView(s,ui,m)).join('')
+  const layers=tableView(s,ui,m)
+  assert.ok(layers.vista && layers.mountain,'live mountain stays mounted on every shop tab')
+  assert.match(layers.mountain,/id="slope"/,'mountain remains an input target')
+  const svg=Object.values(layers).join('')
   assert.doesNotMatch(svg,/undefined|NaN|Infinity/)
   const ids=[...svg.matchAll(/\sid="([^"]+)"/g)].map(match=>match[1])
   assert.equal(ids.length,new Set(ids).size,'all ids are unique')

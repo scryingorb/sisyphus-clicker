@@ -2,10 +2,10 @@
 html{background:#0e0b17;color:#fff7e5;color-scheme:dark;font-family:"Segoe UI",Arial,sans-serif}
 body{margin:0;min-height:100svh;display:grid;place-items:center;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 30%,#2a1d3d,#0e0b17 75%)}
 #game{position:relative;width:min(100%,162.896svh);aspect-ratio:1440/884;user-select:none;-webkit-user-select:none;isolation:isolate}
-#game.phone{width:min(100vw, max(365px,46.528svh));aspect-ratio:402/864}
+#game.phone{width:min(100vw,440px);aspect-ratio:402/940}
 #backdrop,#board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#board{z-index:2}#toast,#sparks{z-index:3}#trail-view{z-index:1;position:absolute;left:25.9%;top:10.18%;width:41.7%;height:26.5%;pointer-events:none;image-rendering:pixelated;border-radius:0 16px 0 0;mask-image:linear-gradient(to right,transparent,#000 20%)}
-.phone #trail-view{left:2.49%;top:7.87%;width:95.02%;height:20%;border-radius:14px;mask-image:linear-gradient(transparent,#000 28%,#000 80%,transparent)}
+#board{z-index:2}#toast,#sparks{z-index:3}#trail-view{z-index:1;position:absolute;left:25.56%;top:10.18%;width:42.08%;height:41.63%;pointer-events:none;image-rendering:pixelated;border-radius:0 16px 16px 0;mask-image:linear-gradient(to right,transparent,#000 10%)}
+.phone #trail-view{left:2.49%;top:7.234%;width:95.02%;height:25%;border-radius:14px;mask-image:none}
 #game.live #mountain{isolation:isolate}
 #board [role=button]{cursor:pointer;outline:none;transition:filter .12s}
 #board [role=button].off{opacity:.52;cursor:default}

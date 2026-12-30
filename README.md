@@ -9,14 +9,14 @@ The Olympus machine powers the climb. Start a fresh save with three spins. Match
 - **Match streak** lights a diamond for a pair or better. Three consecutive matching spins bank a bonus. Your next accepted push collects all banked bonuses. A miss clears only unfinished diamonds. Checkpoint receipts do not affect streaks.
 - **Tyche’s Die** unlocks after 12 accepted pushes. Bank a guaranteed spin or roll 3+ for two, 4+ for four and 5+ for twelve. A miss costs the current die’s unbanked prize. Defiance temporarily boosts worker power and push energy.
 - **Workers** keep climbing and earn energy. Tap the portrait for a purchase preview or the price to buy. Choose **Upgrades → Worker training** to improve a tier. Equip two relics and earn permanent upgrades through **Gods**.
-- **Live climb** switches the panorama to a real-time view of your crew, cosmetics and the rolling boulder. On phones, tap the mountain icon. The record book opens your wardrobe, run statistics, stories and achievements.
+- **The live mountain** is always visible, including on phone shop tabs. Click or hold the slope to push Sisyphus and his rolling boulder. Use Closer/Wide view (the mountain icon on phones) to change the framing without hiding the climb. The record book opens your wardrobe, run statistics, stories and achievements.
 - **P** pauses or resumes. **Escape** closes a panel or pauses the game. Settings include sound, reduced motion, save transfer and a confirmed reset.
 
 ## Building this version
 
 Use Node 24 and run `npm ci` followed by `npm run dev`. Build the web directory with `npm run build` or the self-contained offline edition with `npm run build:portable-web`. Open `release/Sisyphus-Clicker.html` directly. Windows packaging uses `npm run package:win`.
 
-Run `npm test` for the simulation, save and view tests. After building both web targets, install Playwright Chromium and run `npm run test:fortune` and `node scripts/unified-arcade-smoke.mjs`. The browser tests use isolated profile data. They exercise new saves, the dice ladder, single and batch payouts, summit transitions, keyboard holds and worker purchases.
+Run `npm test` for the simulation, save and view tests. After building both web targets, install Playwright Chromium and run `npm run test:fortune` and `node scripts/unified-arcade-smoke.mjs`. The browser tests use isolated profile data. They exercise new saves, the dice ladder, single and batch payouts, summit transitions, keyboard holds, worker purchases and the real animated climb (including the offline HTML and phone shop view).
 
 ## Progress and compatibility
 

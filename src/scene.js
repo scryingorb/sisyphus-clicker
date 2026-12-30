@@ -6,6 +6,12 @@ import { PUSHES_PER_CLIMB } from './state.js';
 import { CasinoImpactPresentation } from './casino-impact-presentation.js';
 
 const clamp = x => Math.max(0, Math.min(1, x));
+// Clear the whole travel range, including the pushing figure and boulder at either edge.
+export function tableMountainFraming(w,h,close=false) {
+  const scale=Math.max(.48,Math.min(close?1.6:1.35,w/(close?202:240),h/(close?131:151)));
+  const margin=Math.min(w*.34,Math.max(49*scale+7,w*.14));
+  return {scale,start:{x:margin,y:h*.77},end:{x:w-margin,y:Math.max(73*scale+5,h*.43)}};
+}
 function random(seed) { let n = seed; return () => { n = (n * 1664525 + 1013904223) >>> 0; return n / 4294967296; }; }
 
 export class GameScene {
@@ -33,6 +39,7 @@ export class GameScene {
     this.end = {x:this.w * .82, y:this.h * (this.mobile ? .47 : .39)};
     this.scale = Math.max(.65, Math.min(1.3, this.w / (this.mobile ? 350 : 850)));
     if(this.arcadeFraming){const wide=width>=1100;this.start={x:this.w*(wide?.22:.19),y:this.h*(wide?.48:.73)};this.end={x:this.w*(wide?.72:.82),y:this.h*(wide?.23:.42)};this.scale=Math.max(.65,Math.min(1.18,this.w/650,this.h/420));}
+    if(this.tableFraming)Object.assign(this,tableMountainFraming(this.w,this.h,this.closeFraming));
     this.ctx.imageSmoothingEnabled = false;
   }
   point(progress) { return {x:this.start.x + (this.end.x-this.start.x)*progress, y:this.start.y+(this.end.y-this.start.y)*progress}; }

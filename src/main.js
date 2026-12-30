@@ -15,6 +15,7 @@ import { chooseFate, FATES } from './casino.js'
 import { RELICS, acquireRelic, selectRelic } from './relics.js'
 import { discover, quote, buy, buyDivine, prestige, manualPower, mountain, WORKERS, UPGRADES, TIER_UPGRADES, DIVINE, COLLECTION, cosmeticUnlocked, format } from './progression.js'
 import { dialogBody } from './table-dialogs.js'
+import { updateSvgLayer } from './svg-update.js'
 
 
 const $=id=>document.getElementById(id)
@@ -27,21 +28,21 @@ const s=loadState(storage)
 if(fresh)startTable(s,crypto.getRandomValues(new Uint32Array(3)))
 const game=new GameSession(s)
 const settings={muted:false,volume:.35,sfxVolume:.8,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}
-let prefersLive=false
+let closeFraming=false
 try{
  const old=JSON.parse(storage.getItem('sisyphus-settings-v1')||'null')
  if(old&&typeof old.muted==='boolean')settings.muted=old.muted
  if(old&&Number.isFinite(old.volume))settings.volume=Math.min(1,Math.max(0,old.volume))
- prefersLive=storage.getItem('sisyphus-live')==='1'
+ closeFraming=storage.getItem('sisyphus-framing')==='close'
 }catch{}
 Object.assign(settings,s.settings)
 const away=settleAndSave(s,storage)
 const audio=new BoulderAudio(settings)
-const ui={tab:0,qty:0,deck:false,training:false,live:prefersLive}
+const ui={tab:0,qty:0,deck:false,training:false,closeFraming}
 const mobile=matchMedia('(max-width: 800px) and (orientation:portrait), (max-width:590px)')
 let scene=null,toastUntil=0,noteUntil=0,feedbackUntil=0,previousFrame=0,lastPaint=0,lastSave=0,unsaved=false
 let dialogName='',pending=null,announcement='',checked=0,lastGold=0,heldPointer=null
-let frozen=null
+let frozen=null,lastSceneDraw=-Infinity
 function tell(text,duration=2.25){
  $('toast').textContent=text
  $('toast').hidden=!text
@@ -91,9 +92,8 @@ const cabinet=new Cabinet(game,{
 const cache=new Map()
 let phone=null
 function fitScene(){
- const visible=ui.live&&(!mobile.matches||!ui.deck)
- canvas.hidden=!visible
- if(!visible)return
+ // The original animated mountain is the playing field, never a toggleable decoration.
+ canvas.hidden=false
  if(!scene){
    const atlas=new Image()
    atlas.src=symbols
@@ -102,10 +102,9 @@ function fitScene(){
    scene.arcadeFraming=true;scene.compactNotifications=true
  }
  scene.reduced=settings.reducedMotion
+ scene.tableFraming=true
+ scene.closeFraming=ui.closeFraming
  scene.resize()
- scene.scale=Math.max(.45,Math.min(1.45,scene.h/160))
- scene.start={x:scene.w*.26,y:scene.h*.82}
- scene.end={x:scene.w*.87,y:scene.h*.56}
  scene.draw(game.time*1000,game.resetElapsed)
 }
 function paint(){
@@ -143,16 +142,16 @@ function paint(){
    }
    if(entry.html===html)continue
    const old=entry.node.contains(document.activeElement)?document.activeElement.id:null
-   entry.node.innerHTML=html
+   updateSvgLayer(entry.node,html)
    entry.html=html
-   if(old)$(old)?.focus({preventScroll:true})
+   if(old&&document.activeElement?.id!==old)$(old)?.focus({preventScroll:true})
  }
  lastPaint=game.time
 }
 function reels(){
  if(!cabinet.active||settings.reducedMotion||mobile.matches&&ui.deck)return
  for(let i=0;i<5;i++){
-   const y=rollOffset(cabinet.age,i)*(mobile.matches?69:151)
+   const y=rollOffset(cabinet.age,i)*(mobile.matches?69:118)
    $('wheel'+i)?.setAttribute('transform',`translate(0 ${y.toFixed(2)})`)
  }
  audio.reelTick()
@@ -246,9 +245,9 @@ function resetPresentation(){
  ui.deck=false;ui.tab=0;ui.training=false;ui.qty=0;ui.dieNote=''
  tell('');fitScene();save();paint()
 }
-function live(value){
- ui.live=value
- try{storage.setItem('sisyphus-live',value?'1':'0')}catch{}
+function toggleFraming(){
+ ui.closeFraming=!ui.closeFraming
+ try{storage.setItem('sisyphus-framing',ui.closeFraming?'close':'wide')}catch{}
  fitScene()
 }
 async function exportGame(){
@@ -307,7 +306,7 @@ panel.addEventListener('click',e=>{
    if(chooseFate(s,FATES[Number(key.at(-1))].id)){resume();audio.cue('blessing');tell('Blessing active for 120s')}
  }else if(key.startsWith('wear')){
    const item=COLLECTION[Number(key.at(-1))]
-   if(cosmeticUnlocked(s,item.id)){s.cosmetics[item.kind==='boulder'?0:1]=item.id;live(true);save();show('stats')}
+   if(cosmeticUnlocked(s,item.id)){s.cosmetics[item.kind==='boulder'?0:1]=item.id;save();show('stats')}
  }else if(key==='training'){ui.training=true;resume()}
  else if(key.startsWith('purchase')){resume();purchase(Number(key.at(-1)));paint()}
  else show(key)
@@ -326,7 +325,7 @@ function act(k){
  if(k==='spin-ready'||k==='rapid')spin(k==='rapid')
  else if(k==='push'||k==='slope')push()
  else if(k==='home'){ui.deck=false;fitScene()}
- else if(k==='trail')live(!ui.live)
+ else if(k==='trail')toggleFraming()
  else if(k==='mute'){settings.muted=!settings.muted;audio.update(0,false);save()}
  else if(k==='fullscreen')fullscreen()
  else if(/^tab\d$/.test(k)){ui.tab=Number(k.at(-1));ui.training=false;ui.qty=0;ui.deck=mobile.matches;fitScene()}
@@ -411,7 +410,9 @@ function frame(now){
    if(game.time>=toastUntil)$('toast').hidden=true
    if(game.time-lastPaint>=.10)paint()
    reels()
-   if(!canvas.hidden)scene.draw(game.time*1000,game.resetElapsed)
+   if(scene&&(game.time-lastSceneDraw>=1/30||game.time<lastSceneDraw)){
+     scene.draw(game.time*1000,game.resetElapsed);lastSceneDraw=game.time
+   }
    audio.update(s.isResetting?0:s.boulderVelocity,false)
    if(game.time-lastSave>=1)save()
  }

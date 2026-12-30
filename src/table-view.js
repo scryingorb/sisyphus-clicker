@@ -9,7 +9,7 @@ export const opening = ['lightning','laurel','coin','hourglass','trident']
 export const compact = n => n < 10000 ? Math.floor(n).toLocaleString('en-US') : format(n)
 export const value = n => Math.abs(n)>=1000 || (n!==0&&Math.abs(n)<.01) ? format(n) : n.toLocaleString('en-US',{maximumFractionDigits:Math.abs(n)<1?2:1})
 const coins = n => n<100 ? value(n) : compact(n)
-export const size = mobile => mobile ? [402,864] : [1440,884]
+export const size = mobile => mobile ? [402,940] : [1440,884]
 
 // Scalable cabinet built in independent layers. Static brasswork and reel art
 // stay mounted while only changing counters and controls are repainted.
@@ -146,37 +146,39 @@ for(const [i,[k,label,id]] of [['records','Statistics','album'],['mute','Toggle 
 }
 return html
 }
-const left=m?10:23,top=m?68:90,wide=m?382:951,high=m?183:253
+const left=m?10:23,top=m?68:90,wide=m?382:951,high=m?235:368
 const vista=()=>{
 let w=wide,h=high
 let layer=rect(0,0,w,h,0,'#181329')+`<use xlink:href="#scene" transform="translate(${m?-14:220} ${m?-8:-46}) scale(${m?.23:.425})"/>`
-if(m)layer+=glow(87,33,231,56,'shade')+rect(0,0,w,82,0,paint('top'))+rect(0,129,w,56,0,paint('bot'))
-else layer+=rect(0,0,w,h,0,paint('sunset'))+rect(0,195,w,58,0,paint('bot'))
+if(m)layer+=rect(0,0,w,63,0,paint('top'))
+else layer+=rect(0,0,w,h,0,paint('sunset'))
 return clip(0,0,w,h,16,layer)+rect(0,0,w,h,16,'none','#67415f',1.3)
 }
 const climb=()=>{
 const percent=Math.max(0,Math.min(100,ui.height))
-let name=level.name, c=ui.live?(m?rect(0,0,382,61,0,paint('top'))+rect(0,124,382,59,0,paint('bot')):rect(0,0,wide,high,16,paint('sunset'))):''
+let name=level.name, c=m?rect(0,0,wide,59,14,paint('top'))+rect(0,high-42,wide,42,14,paint('bot')):rect(0,0,wide,high,16,paint('sunset'))
 if(m){
 c+=cap(15,22,'MT. '+(s.runSummits+1),10.5,gold)+tx(15,44,name,17,700,light,'start',0,true)
-c+=track(15,158,302,percent/100,6)+star(15+302*percent/100,161,7,light)+tx(368,166,Math.floor(percent)+'%',14,700,gold,'end')
-c+=action('trail','Switch mountain view',rect(324,8,48,35,9,'#20162e','#705871')+icon('mountains',348,25,21,gold))
+c+=track(15,high-25,302,percent/100,6)+star(15+302*percent/100,high-22,7,light)+tx(368,high-17,Math.floor(percent)+'%',14,700,gold,'end')
+c+=action('trail','Change live mountain framing',rect(324,8,48,35,9,'#20162e','#705871')+icon('mountains',348,25,21,gold))
+c+=cap(15,high-36,'TAP SLOPE TO PUSH',9.5,light,'start',1.2)
 }else{
 c+=icon('mountains',40,36,22,gold)+cap(61,41,'MOUNTAIN '+(s.runSummits+1),13,gold)
 c+=title(27,82,name,name.length>19?28:32,light)
 c+=track(29,106,313,percent/100,7)+star(29+313*percent/100,109.5,8,light)
 for(let i=1;i<4;i++)c+=diamond(29+313*i/4,109.5,4.5,percent>=i*25?light:'#67576f','#3a2439')
 c+=tx(29,139,value(level.length*percent/100)+' / '+value(level.length)+' m',15,600,white)+tx(342,139,Math.floor(percent)+'%',16,700,gold,'end')
-c+=action('trail','Switch mountain view',rect(28,164,146,41,11,'#31263f','#625173')+icon('mountains',50,184,19,gold)+tx(69,190,ui.live?'Panorama':'Live climb',15,650,white)+icon('chevron',155,185,14,muteInk))
-c+=icon('speed',201,184,19,green)+tx(218,190,value(s.boulderVelocity*level.length/100)+' m/s',15,600,green)
+c+=action('trail','Change live mountain framing',rect(28,164,146,41,11,'#31263f','#625173')+icon('mountains',50,184,19,gold)+tx(69,190,ui.closeFraming?'Wide view':'Closer view',15,650,white)+icon('chevron',155,185,14,muteInk))
+c+=cap(29,245,'THE ETERNAL ASCENT',12,gold)+tx(29,271,'Click the slope or hold SPACE.',16,600,light)+tx(29,294,'Every push and spin moves the boulder.',14,500,muteInk)
+c+=line(29,321,336,321,edge)+cap(29,345,'LIVE MOUNTAIN / WORKFORCE',11,green,'start',1.6)
 }
 let buff=frozen?'Summit reached!':s.goldenBoost>0?'Golden · '+Math.ceil(s.goldenBoost)+'s':s.boost>0?'Defiance · '+Math.ceil(s.boost)+'s':s.reelRemaining>0?({earn:'Earnings',worker:'Crew',click:'Push'}[s.reelEffect]||'Bonus')+' ×'+value(s.reelStrength)+' · '+Math.ceil(s.reelRemaining)+'s':''
 if(buff)c+=g(m?215:731,m?107:23,rect(0,0,m?153:196,34,10,'#331932','#cb8656')+tx(m?76:98,22,buff,m?13:15,700,gold,'middle'))
-return c+action('slope','Push on the mountain',rect(m?0:350,m?50:0,m?382:600,m?100:221,0,'transparent'))
+return c+action('slope','Push on the mountain',rect(m?0:350,m?51:0,m?382:600,m?high-87:high,0,'transparent'))
 }
-const rw=m?65:165,rh=m?105:201,gap=m?5:10,rx=m?18.5:43,ry=m?54:74,center=wide/2
+const rw=m?65:165,rh=m?105:126,gap=m?5:10,rx=m?18.5:43,ry=m?54:70,center=wide/2
 const cabinet=()=>{
-const w=wide,h=m?330:531,rad=m?17:27
+const w=wide,h=m?330:392,rad=m?17:27
 let a=rect(0,6,w,h,rad,'#060512')+rect(0,0,w,h,rad,paint('wine'),paint('brass'),m?2:3)
 a+=rect(5,5,w-10,h-10,rad-4,'none','#9e5564',1.2)+rect(9,9,w-18,h-18,rad-6,'none','#452035',1.3)
 a+=glow(center,m?29:47,center-5,m?30:53,'ruby')
@@ -203,7 +205,7 @@ for(let i=0;i<2;i++){
  const x=i?w-r+1:r-1,y=ry+rh/2,f=i?-1:1
  a+=path(`M${x} ${y-8}l${f*10} 8 -${f*10} 8Z`,'#9b462d',1,'#ffdc78')
 }
-if(!m)a+=line(31,358,w-31,358,'#623050')
+if(!m)a+=line(31,271,w-31,271,'#623050')
 return a}
 const reels=()=>{
 const syms=ui.symbols?.length===5?ui.symbols:opening
@@ -211,7 +213,7 @@ const match=(ui.symbols?.length===5&&!busy)?classifyRoll(syms).matched:[]
 let z=''
 for(let i=0;i<5;i++){
  const x=rx+(rw+gap)*i,y=ry,cx=x+rw/2,cy=y+rh/2
- const size=m?63:145,step=m?69:151
+ const size=m?63:112,step=m?69:118
  const win=match.includes(syms[i])
  let reel=sprite(artIndex(syms[i]),cx,cy,size)
  for(const k of [-1,1])reel+=sprite(faces[(i*3+4+k+Math.floor(s.activeSpins%8))%8],cx,cy+step*k,size)
@@ -234,13 +236,13 @@ if(m){
  p+=action('jackpot','Jackpot and odds',icon('crown',329,29,16,gold)+tx(366,34,ui.jackpot+'%',12,700,gold,'end'))
 }else{
  p+=icon('crown',741,37,24,gold)+cap(761,42,'JACKPOT',12,gold,'start',1.3)+tx(916,42,ui.jackpot+' / 100',14,650,light,'end')+track(731,52,185,ui.jackpot/100,5)
- p+=tx(center,314,caption,caption.length>38?20:23,700,gold,'middle')+tx(center,340,detail,16,500,'#ecd6e4','middle')
- for(const x of [130,wide-130])p+=rect(x-92,322,184,1,0,paint('shine'))+diamond(x,322,5,gold)
+ p+=tx(center,232,caption,caption.length>38?19:22,700,gold,'middle')+tx(center,257,detail,16,500,'#ecd6e4','middle')
+ for(const x of [130,wide-130])p+=rect(x-92,241,184,1,0,paint('shine'))+diamond(x,241,5,gold)
 }
 return p}
 const controls=()=>{
-const y=m?222:377,w=wide,bank=s.streakBank||0
-const sw=m?153:339,sh=m?56:84,smallW=m?93:237,smallH=m?49:66,pad=m?12:35
+const y=m?222:281,w=wide,bank=s.streakBank||0
+const sw=m?153:339,sh=m?56:66,smallW=m?93:237,smallH=m?49:56,pad=m?12:35
 const sx=center-sw/2,py=y+(sh-smallH)/2
 const stock=ui.stock,canSpin=stock>0&&!frozen,charge=!busy&&!canSpin&&!frozen
 const label=busy?'STOP':frozen?'SUMMIT':charge?'PUSH':'SPIN'
@@ -257,7 +259,7 @@ if(charge) {
 const n=Math.min(10,stock)
 if(n<2&&!busy)z+=action('help','How to play',button(w-pad-smallW,py,smallW,smallH,'dark',tx(smallW/2,smallH/2+(m?5:6),m?'Guide':'How to play',m?14:17,600,lav,'middle')))
 else z+=action('rapid','Rapid · use '+n+' spins',button(w-pad-smallW,py,smallW,smallH,'dark',icon('fast',smallW/2-(m?29:49),smallH/2,m?15:21,lav,2.6)+tx(smallW/2+(m?9:15),smallH/2+(m?5:7),(m?'×':'Rapid ×')+n,m?15:18,650,'#efdcff','middle')),!canSpin||busy||n<2?'off':'')
-const lineY=m?304:495
+const lineY=m?304:367
 z+=sprite(5,m?22:45,lineY,m?19:26,'bolt')
 if(m)z+=track(38,lineY-3,80,s.spinEnergy/100,6,'violetBar')+tx(125,lineY+5,Math.floor(s.spinEnergy)+'%',12,600,lav)
 else z+=tx(65,lineY+5,'Spin energy',15,600,'#d8c9ed')+track(161,lineY-4,168,s.spinEnergy/100,8,'violetBar')+tx(339,lineY+5,Math.floor(s.spinEnergy)+' / 100',14,650,lav)+tx(452,lineY+5,'Hold Push or Space',14,500,'#c4b5ce')
@@ -306,7 +308,7 @@ return z}
 
 
 const shop=()=>{
-const w=m?382:423,h=m?713:545
+const w=m?382:423,h=545
 const kind=tab===0?'worker':tab===1?training?'tier':'upgrade':tab===2?'relic':'divine'
 const items=kind==='tier'?TIER_UPGRADES:kind==='upgrade'?[...UPGRADES,{name:'Worker training'}]:[WORKERS,null,RELICS,DIVINE][tab]
 const art=kind==='tier'?[0,1,2,3]:[[0,1,2,3],[15,14,0,2],[15,4,5,7],[15,6,4,8]][tab]
@@ -321,7 +323,7 @@ if(tab<2){
  })
 }else panel+=action(tab===2?'wardrobe':'prestige',tab===2?'Wardrobe':'Prestige',rect(w-166,titleY-28,148,39,10,'#332943','#554165')+tx(w-101,titleY-3,tab===2?'Wardrobe':'Prestige',15,600,lav,'middle')+icon('chevron',w-39,titleY-9,16,lav))
 items.forEach((item,i)=>{
-const y=(m?129:184)+i*(m?132:89),x=18,z=m?72:65,xc=x+z+13
+const y=(m?111:184)+i*89,x=18,z=65,xc=x+z+13
 const isTraining=kind==='upgrade'&&i===3
 let count=0,disabled=false,note='',price='',buttonText='',gem=false
 if(isTraining){note='Improve each tier';buttonText='View'}
@@ -355,9 +357,9 @@ let tile=rect(x-1,y-z/2-1,z+2,z+2,13,'#171127',['#825ab4','#ae6150','#478f86','#
 if(count)tile+=rect(x+z-27,y+z/2-17,33,21,6,'#2e2542','#725f89')+tx(x+z-10,y+z/2-2,count,12,700,white,'middle')
 const lock=buttonText==='Locked'
 if(lock)tile=opa(tile,.48)+icon('lock',x+z/2,y,22,white)
-const bw=m?97:100,bh=m?42:41,bx=w-18-bw,by=y-(m?6:21)
+const bw=m?97:100,bh=m?42:41,bx=w-18-bw,by=y-(m?17:21)
 const labelSz=m?17:label.length>19?15.5:16.5
-tile+=tx(xc,y-(m?18:6),label,labelSz,650,lock?'#c1b9d1':white)+tx(xc,y+(m?21:18),note,m?12.8:13,550,disabled?muteInk:green)
+tile+=tx(xc,y-(m?10:6),label,labelSz,650,lock?'#c1b9d1':white)+tx(xc,y+18,note,m?12.8:13,550,disabled?muteInk:green)
 const detailKey='detail'+i
 // Clipped atlas art still contributes its original bounds to SVG hit testing.
 panel+=tile+action(detailKey,label+' details',rect(11,y-z*.6,bx-16,z*1.2,10,'transparent'),'hit')
@@ -365,7 +367,7 @@ let btn=rect(0,0,bw,bh,10,disabled?'#29243a':gem?'#382855':buttonText?'#33294a':
 if(buttonText)btn+=tx(bw/2,bh/2+5,buttonText,14,600,disabled?muteInk:lav,'middle')
 else btn+=opa(sprite(gem?12:4,19,bh/2,gem?29:26,gem?'gem':'coin'),disabled?.62:1)+tx(61,bh/2+5.5,price,price.length>6?12.5:15,700,disabled?'#c7bfda':gem?lav:gold,'middle')
 panel+=g(bx,by,btn)+action('buy'+i,`${label} ${buttonText||price}`,rect(bx-3,by-2,bw+6,bh+4,11,'transparent'),disabled?'hit muted':'hit buy')
-panel+=line(18,y+(m?65:44),w-18,y+(m?65:44),edge)
+panel+=line(18,y+44,w-18,y+44,edge)
 })
 const fy=h-(m?74:26)
 if(training)panel+=action('back','All upgrades',rect(14,fy-20,170,40,9,'#302644')+tx(26,fy+5,'‹  All upgrades',15,650,lav))
@@ -373,21 +375,21 @@ else if(tab===3)panel+=action('fate','Divine blessings',tx(21,fy+5,s.fatePending
 else panel+=action('strength','Statistics',icon('hand',30,fy,19,gold)+tx(48,fy+5,'Push  '+value(manualPower(s)),14,600,light)+icon('users',w*.52,fy,19,lav)+tx(w*.52+18,fy+5,'Power  '+value(production(s)),14,600,white)+icon('chevron',w-23,fy,15,muteInk))
 if(m)panel+=action('statsMobile','Records',rect(16,h-48,w-32,37,9,'#2d2641')+tx(w/2,h-23,'Records and wardrobe',14,600,lav,'middle'))
 return panel}
-const boardY=m?242:331
+const boardY=m?316:469
 output.defs=`<defs>${def}</defs>`
 slot('background',0,0,()=>rect(0,0,W,H,0,paint('sides')))
 slot('header',0,0,profile)
-if(!m||!deck){
 slot('vista',left,top,vista)
 slot('mountain',left,top,climb)
+if(!m||!deck){
 slot('casino-cabinet',left,boardY,cabinet)
 slot('divine-reels',left,boardY,reels)
 slot('payout',left,boardY,payout)
 slot('controls',left,boardY,controls)
-slot('tyche',m?10:994,m?583:90,tyche)
+slot('tyche',m?10:994,m?657:90,tyche)
 }
-if(!m||deck)slot('store',m?10:994,m?69:316,shop)
-if(m)slot('tabbar',0,798,()=>tabBar(true))
+if(!m||deck)slot('store',m?10:994,316,shop)
+if(m)slot('tabbar',0,874,()=>tabBar(true))
 return output
 
 }

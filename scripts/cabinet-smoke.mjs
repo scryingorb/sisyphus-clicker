@@ -134,7 +134,7 @@ async function suite(full=false){
  const errors=[]
  try{
    const channel=process.env.PLAYWRIGHT_CHANNEL
-   browser=await chromium.launch({headless:true,...(channel&&channel!=='chromium'?{channel}:{})})
+   browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_EXECUTABLE}:channel&&channel!=='chromium'?{channel}:{})})
    for(const [width,height] of [[1366,768],[1920,1080],[1100,680],[390,844],[320,700]]){
      const page=await browser.newPage({viewport:{width,height}})
      page.setDefaultTimeout(12000)
