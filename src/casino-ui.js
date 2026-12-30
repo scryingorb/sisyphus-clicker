@@ -15,7 +15,7 @@ export function createCasinoUI(s,settings,audio,persist,onReward){
   const status=document.createElement('details');status.id='casino-status';
   status.innerHTML='<summary><span>OLYMPUS JACKPOT</span><b id="jackpot-value"></b><progress id="jackpot-meter" max="100" value="0" aria-label="Olympus Jackpot"></progress></summary><div id="casino-info"></div><div id="fates-choice"></div>';
   cabinet.append(status);
-  const ready=document.createElement('button');ready.id='spin-ready';ready.type='button';status.before(ready);const batch=document.createElement('button');batch.id='spin-batch';batch.type='button';status.before(batch);batch.onclick=()=>{if(pausedNow||batch.disabled||s.spinBatch||nextReveal(s)||event&&!finished)return;const started=startSpinBatch(s);persist();if(started)onReward(started,true);if(!s.spinBatch){lastBatch=s.casinoEvent.id;ready.onclick();}};const freeNotice=document.createElement('p');freeNotice.id='free-spin-notice';freeNotice.setAttribute('role','status');status.before(freeNotice);
+  const ready=document.createElement('button');ready.id='spin-ready';ready.type='button';status.before(ready);const batch=document.createElement('button');batch.id='spin-batch';batch.type='button';status.before(batch);batch.onclick=()=>{if(pausedNow||batch.disabled||s.spinBatch||nextReveal(s)||event&&!finished)return;const started=startSpinBatch(s);if(!started)return;persist();onReward(started,true);if(!s.spinBatch&&nextReveal(s)?.spinBatch){lastBatch=s.casinoEvent.id;ready.onclick();}};const freeNotice=document.createElement('p');freeNotice.id='free-spin-notice';freeNotice.setAttribute('role','status');status.before(freeNotice);
   const panel=document.createElement('section');panel.id='divine-reels';panel.hidden=true;panel.setAttribute('aria-label','Earned Divine Reels reward');
   panel.innerHTML='<div class="chain-heading"><strong id="reel-title">DIVINE REELS</strong><button id="reel-skip" aria-label="Reveal or dismiss reel result">Skip</button></div><div class="machine-marquee">OLYMPUS | EARNED REWARDS</div><div id="reel-symbols"></div><div id="reel-result" role="status"></div><div id="reel-calculation"></div><p id="casino-push-impact" role="status"></p>';
   cabinet.append(panel);panel.hidden=false;const timingHint=document.createElement('p');timingHint.className='casino-timing-hint';timingHint.textContent='STOP reveals early. Odds stay the same.';panel.after(timingHint);
@@ -35,12 +35,12 @@ export function createCasinoUI(s,settings,audio,persist,onReward){
     idle();summaryKey='';controlKey='initial';
   }
   function guide() {
-    const count=Math.ceil((100-s.spinEnergy)/clickSpinEnergy(s));
+    const count=Math.max(1,Math.ceil((100-s.spinEnergy)/clickSpinEnergy(s)));
     const key=[count,s.spins,s.dice,s.defiance,s.defianceCooldown>0,s.workers[0],s.runSummits,s.fatePending].join('|');
     if (key===guideKey) return;
     guideKey=key;
     panel.querySelector('#reel-title').textContent=s.spins?'SPINS READY':'DIVINE REELS';
-    panel.querySelector('#reel-result').textContent=s.spins?format(s.spins)+' available':'Up to '+count+(count===1?' push':' pushes');
+    panel.querySelector('#reel-result').textContent=s.spins?format(s.spins)+' available':count+(count===1?' push':' pushes')+' at current rate';
     panel.querySelector('#reel-calculation').textContent=s.dice?'Tyche’s die is ready. Bank a spin or roll for more.':
       s.fatePending?'Open Olympus Jackpot to choose a blessing.':
       s.spins?'Match symbols for Obols and a boost up the mountain.':
@@ -72,7 +72,15 @@ export function createCasinoUI(s,settings,audio,persist,onReward){
     ready.textContent=s.spinBatch?`BATCH ${s.spinBatch.count} / ${s.spinBatch.requested} | SUMMIT RETURN`:pendingCount?`REVEAL ${pendingCount} SECURED REWARDS`:s.spins?'SPIN ×1':s.dice?'BANK OR ROLL A DIE':'CHARGE TO SPIN';
     ready.disabled=paused||!!s.spinBatch||(!pendingCount&&(!s.spins||s.isResetting))||(!!event&&!finished);
     batch.textContent=s.spins>=2?'SPIN ×'+Math.min(10,s.spins)+'  ·  RAPID':'RAPID  ·  2+ SPINS';batch.disabled=ready.disabled||s.spins<2||s.isResetting||pendingCount>0;
-    if(s.casinoEvent?.spinBatch&&s.casinoEvent.id!==lastBatch&&!s.spinBatch){lastBatch=s.casinoEvent.id;onReward(s.casinoEvent,true);persist();if(!event||finished)ready.onclick();}
+    // Only resume a queued result. A dismissed batch may still be the latest
+    // casino event, but must never dispatch another spin on pause/resume.
+    const queued=nextReveal(s);
+    if(!paused && queued?.spinBatch && queued.id!==lastBatch && !s.spinBatch && (!event||finished)){
+      lastBatch=queued.id;
+      onReward(queued,true);
+      persist();
+      ready.onclick();
+    }
     if(s.casinoRolls!==seen){seen=s.casinoRolls;persist();}
     const key=[s.runSummits,s.jackpotMeter,s.fatePending,s.blessing,Math.ceil(s.blessingRemaining),s.reelEffect,s.reelStrength,Math.ceil(s.reelRemaining)].join('|');
     if(key!==summaryKey){summaryKey=key;

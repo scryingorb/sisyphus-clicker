@@ -25,6 +25,15 @@ try{
   await page.waitForTimeout(150);await fits();if(width>=1100){assert.ok((await page.locator('#reel-calculation').boundingBox()).height>=29,'readable scrollable calculation');const title=await page.locator('#casino-cabinet>h2').boundingBox(),energy=await page.locator('#spin-energy').boundingBox();assert.ok(title.y+title.height<=energy.y+2,'marquee does not cover energy');}await page.screenshot({path:`test-results/reference-win-${width}.png`,fullPage:true});
   await page.locator('#reel-skip').click();for(let pending=0;pending<12&&await page.locator('#spin-batch').isDisabled();pending++){await page.locator('#spin-ready').click();await page.locator('#reel-skip').click();await page.waitForTimeout(120);if(await page.locator('#reel-skip').isVisible())await page.locator('#reel-skip').click();await page.waitForTimeout(50);}await page.evaluate(()=>{window.batchLabels=[];new MutationObserver(()=>{const t=document.querySelector('#reel-title').textContent;if(/^SPIN \d+ \/ 10$/.test(t)&&!window.batchLabels.includes(t))window.batchLabels.push(t);}).observe(document.querySelector('#reel-title'),{childList:true,subtree:true,characterData:true});});await page.locator('#spin-batch').click();if(width!==1280){await page.waitForTimeout(250);assert.equal(await page.locator('#arcade-link').isVisible(),false,'batch impact waits for all ten results');assert.equal(await page.locator('#casino-push-impact').isVisible(),false);assert.match(await page.locator('#reel-title').textContent(),/SPIN [1-9] \/ 10/);}await page.waitForTimeout(1900);await fits();await page.screenshot({path:`test-results/reference-batch-${width}.png`,fullPage:true});
   assert.match(await page.locator('#reel-calculation').textContent(),/10 SPINS SETTLED/);if(width!==1280)assert.equal((await page.evaluate(()=>window.batchLabels)).length,10,'all ten rapid results displayed');
+  if(width===1280){
+    const spent=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('sysyphus-clicker-v1')).activeSpins);
+    const settled=await spent();
+    await page.locator('#pause').click();
+    await page.locator('#resume').click();
+    await page.locator('#spin-ready:enabled').waitFor();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true)))));
+    assert.equal(await spent(),settled,'resuming after a batch must not spend a spin');
+  }
   await page.locator('[data-buy="worker"][data-index="0"]').click();
   await page.locator('.tier-upgrade').first().locator('summary').first().click();await page.locator('[data-buy="tier"][data-index="0"]').click();
   for(const tab of ['upgrades','collection','divine','workers'])await page.locator('[data-tab="'+tab+'"]').click();
