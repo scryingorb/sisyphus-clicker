@@ -8,7 +8,7 @@ import { progressionDefaults, BALANCE, discover, summitReward, WORKERS, cosmetic
 export const PUSHES_PER_CLIMB = 100;
 // Keep the original storage key so the name correction preserves existing saves.
 export const SAVE_KEY = 'sysyphus-clicker-v1';
-export function newState() { return { ...progressionDefaults(), totalPushes: 0n, climbPushes: 0, completedClimbs: 0n, isResetting: false, boulderVelocity: 0, timeSincePush: ROLLBACK_DELAY }; }
+export function newState() { return { ...progressionDefaults(), matchStreak:0, streakWins:0, streakBank:0, totalPushes: 0n, climbPushes: 0, completedClimbs: 0n, isResetting: false, boulderVelocity: 0, timeSincePush: ROLLBACK_DELAY }; }
 export function loadState(storage) {
   try {
     const data = JSON.parse(storage.getItem(SAVE_KEY));

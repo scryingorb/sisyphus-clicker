@@ -1,4 +1,5 @@
 import {diceState} from './tyche.js';
+import { advanceStreak } from './streak.js';
 import {baseWorkerPower} from './progression.js';
 import {loadSpinBatch} from './casino-batch.js';
 import {applyCasinoPush} from './simulation.js';
@@ -89,6 +90,9 @@ export function loadCasino(s,data){
   s.reelEffect=['click','worker','earn'].includes(data.reelEffect)?data.reelEffect:'';s.reelRemaining=s.reelEffect?number(data.reelRemaining,30):0;s.reelStrength=Math.max(1,number(data.reelStrength,1.2));
   // Historical presentations are not replayed on load; the reward was already credited.
   s.casinoEvent=null;
+  s.streakBank=Number.isSafeInteger(data.streakBank)&&data.streakBank>0?data.streakBank:0;
+  s.matchStreak=[1,2].includes(data.matchStreak)?data.matchStreak:0;
+  s.streakWins=Number.isSafeInteger(data.streakWins)&&data.streakWins>0?data.streakWins:0;
   loadReveals(s,data);
   s.spinEnergy=number(data.spinEnergy,100);s.spins=Math.floor(number(data.spins,Number.MAX_SAFE_INTEGER));s.spinClickCooldown=number(data.spinClickCooldown,1);
   for(const key of ['spinsEarned','activeSpins'])s[key]=Math.floor(number(data[key],Number.MAX_SAFE_INTEGER));
@@ -114,7 +118,12 @@ export function workerSpinEnergy(s){
  return power>0?(.15+.15*Math.log2(1+power))*(s.blessing==='hermes'&&s.blessingRemaining>0?1.08:1):0;
 }
 // Called only after the session accepts a push (125 ms cooldown, no paused/reset input).
-export function spinPush(s){earnSpinEnergy(s,clickSpinEnergy(s));}
+export function spinPush(s){
+ if(s.casinoDisabled||s.casinoOffline)return;
+ earnSpinEnergy(s,clickSpinEnergy(s));
+ const bonus=Math.min(s.streakBank || 0,Number.MAX_SAFE_INTEGER-s.spins);
+ if(bonus>0){s.spins+=bonus;s.streakBank-=bonus;}
+}
 export const OFFLINE_SPIN_FACTOR=.25;
 export function spinProduction(s,dt){earnSpinEnergy(s,dt*workerSpinEnergy(s)*(s.casinoOffline?OFFLINE_SPIN_FACTOR:1));}
 export function spinEarned(s,batch=false){
@@ -126,8 +135,9 @@ export function spinEarned(s,batch=false){
  if(s.casinoTestLuck==='poor')symbols.splice(0,5,'lightning','laurel','coin','boulder','hourglass');else if(s.casinoTestLuck==='good')symbols.fill('coin');
  const heldMask=Array(5).fill(false);s.held=heldMask;s.holdTokens=0;s.riskDecision=null;s.lastSymbols=[...symbols];
  const event=resolveReel(s,symbols,rewardScale.base,false,true);event.held=heldMask;event.rewardScale=rewardScale;
+ event.freeSpin=advanceStreak(s,event.count);
  event.push=applyCasinoPush(s,event.total+event.jackpot,rewardScale.fullValue);s.casinoEvent=event;
- const queued=s.pendingReels.find(e=>e.id===event.id);if(queued)Object.assign(queued,{held:heldMask,rewardScale:structuredClone(rewardScale),push:structuredClone(event.push)});
+ const queued=s.pendingReels.find(e=>e.id===event.id);if(queued)Object.assign(queued,{held:heldMask,freeSpin:event.freeSpin,rewardScale:structuredClone(rewardScale),push:structuredClone(event.push)});
  drainFreeSpins(s);earnSpinEnergy(s,0);return event;
 }
 let oddsCache;
