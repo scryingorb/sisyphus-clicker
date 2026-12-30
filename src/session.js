@@ -1,3 +1,4 @@
+import {earnDie} from './tyche.js';
 import {advanceSpinBatch} from './casino-batch.js';
 import { spinPush } from './casino.js';
 import { manualPower } from './satisfaction.js';
@@ -19,13 +20,18 @@ export class GameSession {
   push() {
     const s=this.state;
     if(this.paused||s.isResetting||s.clickCooldown>1e-9) return false;
-    const scale=100/mountain(s).length;
+    const length=mountain(s).length;
     s.passiveSeconds=0;
     s.totalPushes++; s.timeSincePush=0;
-    s.boulderVelocity=Math.min(12,s.boulderVelocity+manualPower(s)*scale);
+    s.boulderVelocity=Math.min(12,s.boulderVelocity+manualPower(s)*100/length);
     spinPush(s);
     s.clickCooldown=BALANCE.clickInterval;
-    if(!s.boost && !s.defianceCooldown && ++s.defiance>=BALANCE.defianceClicks) { s.defiance=0; s.boost=BALANCE.defianceDuration; s.defianceCooldown=BALANCE.defianceCooldown; }
+    if(!s.boost && !s.defianceCooldown && ++s.defiance>=BALANCE.defianceClicks) {
+      s.defiance=0;
+      s.boost=BALANCE.defianceDuration;
+      s.defianceCooldown=BALANCE.defianceCooldown;
+      earnDie(s);
+    }
     return true;
   }
   restart() {

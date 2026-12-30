@@ -26,8 +26,11 @@ export function advanceProgress(s,dt,metrics) {
   s.timeSincePush=Math.min(.35,s.timeSincePush+dt);
   const gravity=4*m.gravity/(1+.2*s.upgrades[1])*(.25+.75*s.timeSincePush/.35)*scale;
   const target=power>0?Math.min(12,power/m.resistance*scale):-gravity/.35;
-  const old=s.boulderVelocity, decay=Math.exp(-.35*dt);
-  s.boulderVelocity=Math.max(-8*scale,Math.min(12,target+(old-target)*decay));
+  // A small prize must still be there when the final wheel lands. Prevent
+  // rollback briefly, without adding thrust, Obols or extra paid distance.
+  const held=s.reelGrip>0&&power===0;
+  const old=held?Math.max(0,s.boulderVelocity):s.boulderVelocity, decay=Math.exp(-.35*dt);
+  s.boulderVelocity=Math.max(held?0:-8*scale,Math.min(12,target+(old-target)*decay));
 
   const previousHeight=s.climbPushes;
   s.climbPushes=Math.max(0,Math.min(100,s.climbPushes+(old+s.boulderVelocity)*.5*dt));
@@ -55,9 +58,9 @@ export function applyCasinoPush(s,payout,fullMountainValue){
  // expressed against that spin's stable mountain value. Never triggered by input.
  const valid=Number.isFinite(payout)&&payout>0&&Number.isFinite(fullMountainValue)&&fullMountainValue>0;
  const requestedPercent=valid?Math.min(18,Math.max(.25,payout/fullMountainValue*100*CASINO_PUSH_REWARD_FACTOR)):0;
- const percent=s.isResetting||s.runSummits<3||s.casinoOffline?0:Math.min(100-from,requestedPercent);
+ const percent=s.isResetting||s.casinoOffline?0:Math.min(100-from,requestedPercent);
  const push={mountain:s.runSummits+1,from,to:from+percent,percent,distance:m.length*percent/100,requestedPercent};
- if(percent>0){s.climbPushes=push.to;settleClimbingHeight(s,from,m,false);}
+ if(percent>0){s.reelGrip=2.4;s.climbPushes=push.to;settleClimbingHeight(s,from,m,false);}
  // Obol payout is already settled. Casino distance never earns height Obols a second time.
  return push;
 }

@@ -1,6 +1,6 @@
 {
   "name": "sisyphus-clicker",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "An atmospheric pixel-art game about an eternal ascent and a very heavy boulder.",
   "author": "scryingorb",
   "main": "desktop/main.cjs",
@@ -11,6 +11,8 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test test/*.test.js",
+    "build:portable-web": "node scripts/portable-web.mjs",
+    "test:fortune": "node scripts/fortune-smoke.mjs",
     "test:desktop": "node scripts/desktop-smoke.mjs",
     "test:portable": "node scripts/portable-smoke.mjs",
     "icon": "node scripts/generate-icon.mjs",

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GameScene } from '../src/scene.js';
+import { GameScene, tableMountainFraming } from '../src/scene.js';
 import { newState } from '../src/state.js';
 
 test('Sisyphus shares the boulder position and rotation follows signed travel',()=>{
@@ -20,4 +20,14 @@ test('Sisyphus shares the boulder position and rotation follows signed travel',(
   assert.deepEqual(person,rock);assert.ok(Math.abs(angle)<1e-10);
   const dust=structuredClone(scene.dust);scene.draw(32,null);
   assert.deepEqual(scene.dust,dust);assert.ok(Math.abs(angle)<1e-10);
+});
+
+// The cabinet must never crop the actual pushing figure or boulder offscreen.
+test('table mountain framing preserves the entire climb at desktop and phone sizes',()=>{
+  for(const [w,h] of [[376,228],[230,144],[190,116]])for(const close of [false,true]){
+    const {scale,start,end}=tableMountainFraming(w,h,close);
+    assert.ok(start.x>=45*scale && end.x+41*scale<=w);
+    assert.ok(start.y>end.y && start.y+13*scale<h);
+    assert.ok(end.y-70*scale>=0 && start.x<end.x);
+  }
 });

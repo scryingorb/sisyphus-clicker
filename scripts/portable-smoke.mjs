@@ -25,7 +25,8 @@ async function launch(){
   browser=await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
   page=browser.contexts()[0].pages()[0];page.on('pageerror',e=>errors.push(e.message));
   await browser.contexts()[0].setOffline(true);await page.reload();await page.bringToFront();
-  await page.locator('#resume').waitFor();
+  await page.locator('#spin-ready').waitFor();
+  if(await page.locator('#panel[open]').count())await page.locator('#resume').click();
   assert.ok(page.url().startsWith('file:'));
 }
 async function close(){
@@ -34,10 +35,10 @@ async function close(){
   await new Promise(resolve=>{if(child.exitCode!==null)return resolve();child.once('exit',resolve);setTimeout(resolve,5000);});
 }
 try{
-  await launch();await page.locator('#resume').click();await page.locator('#push').click();
-  assert.equal(await page.locator('#total').textContent(),'1');
+  await launch();await page.locator('#push').click();
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sysyphus-clicker-v1')).totalPushes),'1');
   await page.locator('#pause').click();await page.screenshot({path:'test-results/portable.png'});
-  await close();await launch();assert.equal(await page.locator('#total').textContent(),'1');
+  await close();await launch();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sysyphus-clicker-v1')).totalPushes),'1');
   assert.deepEqual(errors,[]);
   const report={result:'PASS',executable,profile,checks:['portable self-extraction and launch','offline file loading','click input','pause','persistent save across portable relaunch','no runtime errors']};
   await writeFile('test-results/portable-report.json',JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));

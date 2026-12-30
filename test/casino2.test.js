@@ -7,8 +7,8 @@ import {settleOffline} from '../src/simulation.js';
 import {prestige,BALANCE} from '../src/progression.js';
 const unlocked=()=>Object.assign(newState(),{runSummits:3,boulderVelocity:1,spinClaims:spinMilestones().map(m=>m.id)});
 const roundtrip=s=>{let raw;const storage={getItem:()=>raw,setItem:(_,v)=>raw=v};saveState(storage,s,1000);return loadState(storage);};
-test('energy unlock, unrestricted storage and checkpoint energy preserve payouts',()=>{
- const locked=newState();earnSpinEnergy(locked,100);assert.equal(locked.spins,0);
+test('opening energy, unrestricted storage and checkpoint energy preserve payouts',()=>{
+ const opening=newState();earnSpinEnergy(opening,100);assert.equal(opening.spins,1);
  const s=unlocked();earnSpinEnergy(s,10000);assert.equal(s.spins,100);assert.equal(s.spinEnergy,0);
  casinoCheckpoints(s,0,25,1000);assert.equal(s.spinEnergy,15);const money=s.obols;casinoCheckpoints(s,0,25,1000);assert.equal(s.obols,money);
  casinoCheckpoints(s,25,100,1000);assert.equal(s.spinEnergy,75);

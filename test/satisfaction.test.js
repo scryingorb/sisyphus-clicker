@@ -38,7 +38,7 @@ test('first recruitment has entrance feedback; later training and actual upgrade
   const before=newState(),after=structuredClone(before);after.workers[0]=1;
   const first=purchaseFeedback(before,after,'worker',0,1);assert.ok(first.arrival&&first.major);assert.equal(first.gain,production(after));
   const upgraded=structuredClone(after);upgraded.upgrades[0]=1;
-  assert.match(purchaseFeedback(after,upgraded,'upgrade',0,1).detail,/1.2 m\/s/);
+  assert.match(purchaseFeedback(after,upgraded,'upgrade',0,1).detail,/4\.8 .* 6 m\/s/);
   assert.equal(purchaseFeedback(after,upgraded,'upgrade',0,1).arrival,false);
 });
 test('crew ownership restores from state, stays bounded, and reduced motion freezes entrances and exertion',()=>{

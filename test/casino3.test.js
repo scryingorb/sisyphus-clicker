@@ -37,8 +37,8 @@ test('bulk worker purchases cross each lifetime milestone once, reserve is lossl
  loaded.runSummits=3;loaded.spins=4;const reserve=loaded.freeSpinReserve;drainFreeSpins(loaded);assert.equal(loaded.spins,4+reserve);assert.equal(loaded.freeSpinReserve,0);
  assert.ok(loaded.freeSpinsEarned<=spinMilestones().length);
 });
-test('first-three mountains store achievement spins without spending them; legacy goals migrate without backpay',()=>{
- const s=newState();s.obols=1e8;buy(s,'worker',0,10);assert.equal(s.spins,1);assert.equal(s.freeSpinReserve,0);assert.equal(spinEarned(s),null);
+test('opening mountains allow stored achievement spins; legacy goals migrate without backpay',()=>{
+ const s=newState();s.obols=1e8;buy(s,'worker',0,10);assert.equal(s.spins,1);assert.equal(s.freeSpinReserve,0);assert.ok(spinEarned(s).push.percent>0);assert.equal(s.spins,0);
  const old=state();old.workers=[100,25,1,0];discover(old);old.spinClaims=[];old.freeSpinReserve=0;old.freeSpinsEarned=0;
  const migrated=reload(old,5);assert.equal(migrated.freeSpinsEarned,0);assert.equal(migrated.freeSpinReserve,0);const claims=[...migrated.spinClaims];discover(migrated);assert.deepEqual(migrated.spinClaims,claims);assert.equal(reload(migrated).freeSpinsEarned,0);
 });

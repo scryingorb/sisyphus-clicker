@@ -1,63 +1,26 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#101719" />
-    <meta name="description" content="One man. One boulder. An eternity of trying. An atmospheric pixel-art clicker." />
-    <title>Sisyphus Clicker — The eternal ascent</title>
-  </head>
-  <body>
-    <main id="game" aria-label="Sisyphus Clicker">
-      <canvas id="scene" aria-label="Sisyphus pushing a boulder up a moonlit mountain"></canvas>
-      <div class="vignette"></div>
-      <header><a class="wordmark" href="./" aria-label="Sisyphus Clicker home"><span class="brand-icon">◈</span> SISYPHUS <span>CLICKER</span></a><nav class="toolbar" aria-label="Game controls"><button id="pause" type="button">PAUSE</button><button id="settings" type="button">SETTINGS</button><button id="fullscreen" type="button" aria-label="Toggle fullscreen (F11)">FULLSCREEN</button></nav></header>
-      <section class="hud" aria-label="Ascent statistics">
-        <div class="currency-stat"><span class="eyebrow">OBOLS</span><strong id="obols">0</strong><small id="income">0 Obols/s</small></div>
-        <div class="ascent-stat"><span id="mountain-meta" class="eyebrow">MOUNTAIN 1</span><h1 id="mountain-name">The Condemned Slope</h1><div class="height-line"><span id="height">0 / 100 m</span><span><b id="progress">0</b>%</span></div><div class="progress-track" role="progressbar" aria-label="Mountain completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div></div>
-      </section>
-      <div class="live-power" aria-label="Live production"><span>CLICK IMPULSE <b id="click-power">0</b></span><span>WORKFORCE <b id="passive-power">0</b></span><span>CLIMBING <b id="climb-speed">0</b></span></div>
-      <div class="scene-context"><span id="motion">HOLDING GROUND</span><div class="speed-track"><div id="speed-bar"></div></div><small id="golden-status" hidden></small></div>
-      <div id="notification" role="status" aria-live="polite" aria-atomic="true" hidden><div><strong id="notification-title"></strong><p id="notification-detail"></p></div><button id="notification-close" aria-label="Dismiss notification">&#215;</button></div>
-      <footer>
-        <div class="controls"><div id="status">A little higher. Again.</div><button id="push" type="button"><span class="push-arrow" aria-hidden="true">&#8599;</span><span>PUSH</span><span class="key-hint">SPACE</span></button><div class="defiance-block"><div class="defiance-label"><span>DEFIANCE</span><span id="defiance-short">0 / 12</span></div><progress id="defiance-meter" max="12" value="0" aria-label="Defiance charge"></progress><small id="defiance-info"></small></div><div class="instruction">CLICK THE SLOPE / SPACE TO PUSH</div></div>
-        <small id="save-status">PROGRESS SAVED AUTOMATICALLY</small><div id="away-notice" hidden></div>
-      </footer>
-    </main>
-    <dialog id="pause-dialog" aria-labelledby="pause-title">
-      <div class="dialog-kicker">SISYPHUS CLICKER</div>
-      <h1 id="pause-title">The eternal ascent</h1>
-      <p id="pause-reason">Reach the summit. Begin again. Every push counts.</p><section id="offline-summary" class="return-summary" hidden aria-label="While away summary"></section>
-      <p>Rapid clicks brake a downhill roll, then push the boulder back uphill. Keep a steady rhythm to overcome its weight.</p>
-      <p class="dialog-hint">Click the hill or press Space to push. P / Esc pauses. F11 toggles fullscreen. Your workers continue while away, for up to 8 hours.</p>
-      <button class="primary" id="resume" type="button">BEGIN ASCENT</button>
-      <button id="pause-settings" type="button">SETTINGS &amp; SAVES</button>
-    </dialog>
-    <dialog id="settings-dialog" aria-labelledby="settings-title">
-      <div class="dialog-kicker">TAKE A BREATH</div><h2 id="settings-title">Settings</h2>
-      <label class="setting-row"><span>Mute sound</span><input id="mute" type="checkbox"></label>
-      <label class="setting-row"><span>Master volume</span><input id="volume" type="range" min="0" max="100" value="35"></label>
-      <label class="setting-row"><span>SFX volume</span><input id="sfx-volume" type="range" min="0" max="100" value="80"></label>
-      <label class="setting-row"><span>Reduce motion &amp; effects</span><input id="reduced-motion" type="checkbox"></label>
-      <div class="save-actions"><button id="export" type="button">EXPORT SAVE</button><button id="import" type="button">IMPORT SAVE</button></div>
-      <input id="import-file" type="file" accept=".json,application/json" hidden>
-      <p class="dialog-hint">Export from the browser game and import here to carry your progress into the desktop game.</p>
-      <p id="backup-status" class="dialog-hint" role="status"></p>
-      <button id="restart" class="danger" type="button">RESTART ALL PROGRESS</button>
-      <button id="settings-close" class="primary" type="button">BACK</button>
-    </dialog>
-    <dialog id="restart-dialog" aria-labelledby="restart-title">
-      <h2 id="restart-title">Begin from zero?</h2>
-      <p>This deletes all progression, Favor, workers, upgrades, collections and lifetime records. Your sound settings stay.</p>
-      <button id="restart-cancel" class="primary" type="button">KEEP MY PROGRESS</button>
-      <button id="restart-confirm" class="danger" type="button">DELETE PROGRESS &amp; RESTART</button>
-    </dialog>
-    <dialog id="import-dialog" aria-labelledby="import-title">
-      <h2 id="import-title">Replace your current save?</h2>
-      <p>Importing replaces your current pushes and climbs. Export your current save first if you want to keep it.</p>
-      <button id="import-cancel" class="primary" type="button">CANCEL</button>
-      <button id="import-confirm" type="button">REPLACE &amp; IMPORT</button>
-    </dialog>
-    <script type="module" src="/src/main.js"></script>
-  </body>
-</html>
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100d19">
+<title>Sisyphus · Casino Clicker</title>
+</head>
+<body>
+<main id="game" aria-label="Sisyphus Casino Clicker">
+  <svg id="backdrop" aria-hidden="true" viewBox="0 0 1440 884"></svg>
+  <svg id="board" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 884">
+    <defs id="assets">
+      <image id="scene" width="1774" height="887"/>
+      <image id="sprites" width="1254" height="1254"/>
+    </defs>
+    <g id="layers"></g>
+  </svg>
+  <canvas id="trail-view" aria-label="Animated Sisyphus pushing his boulder up the mountain with his workforce"></canvas>
+  <div id="sparks" aria-hidden="true"></div>
+  <output id="toast" role="status" hidden></output>
+  <output id="announce" role="status" aria-live="polite"></output>
+</main>
+<dialog id="panel" aria-labelledby="panel-title"></dialog>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+<script type="module" src="./src/main.js"></script>
+</body></html>

@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+html{background:#0e0b17;color:#fff7e5;color-scheme:dark;font-family:"Segoe UI",Arial,sans-serif}
+body{margin:0;min-height:100svh;display:grid;place-items:center;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 30%,#2a1d3d,#0e0b17 75%)}
+#game{position:relative;width:min(100%,162.896svh);aspect-ratio:1440/884;user-select:none;-webkit-user-select:none;isolation:isolate}
+#game.phone{width:min(100vw,440px);aspect-ratio:402/940}
+#backdrop,#board{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#board{z-index:2}#toast,#sparks{z-index:3}#trail-view{z-index:1;position:absolute;left:25.56%;top:10.18%;width:42.08%;height:41.63%;pointer-events:none;image-rendering:pixelated;border-radius:0 16px 16px 0;mask-image:linear-gradient(to right,transparent,#000 10%)}
+.phone #trail-view{left:2.49%;top:7.234%;width:95.02%;height:25%;border-radius:14px;mask-image:none}
+#game.live #mountain{isolation:isolate}
+#board [role=button]{cursor:pointer;outline:none;transition:filter .12s}
+#board [role=button].off{opacity:.52;cursor:default}
+#board [role=button]:focus-visible,button:focus-visible{outline:2px solid #ffe9a5;outline-offset:2px}
+@media(hover:hover){#board [role=button]:not(.off):hover,button:not(:disabled):hover{filter:brightness(1.16)}}
+#board .hit:focus-visible rect,#board .hit:hover rect{fill:#fff2bb0c;stroke:#ffe29470}
+#board .hit:active rect{fill:#ffc57329}
+#board [role=button]:active,#board [role=button].pressed{filter:brightness(.84)}
+#push,#spin-ready,#slope{touch-action:none}
+#toast{position:absolute;z-index:6;left:34.5%;top:12%;transform:translateX(-50%);max-width:57%;text-align:center;border-radius:12px;padding:.65em 1.2em;background:#23162ef7;border:1px solid #c78e57;font-size:clamp(13px,1.2vw,19px);font-weight:650;color:#ffe1a2;box-shadow:0 7px 26px #0006;pointer-events:none}
+.phone #toast{left:50%;max-width:90%;width:max-content;top:14%}
+#announce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sparks{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#sparks b{position:absolute;white-space:nowrap;color:#ffe593;text-shadow:1px 2px 2px #220e2b,-1px -1px 3px #220e2b;font:bold clamp(16px,1.5vw,28px) 'Segoe UI',sans-serif;animation:lift .8s ease-out forwards}
+#sparks i{position:absolute;height:9px;width:9px;background:var(--c);box-shadow:0 0 8px var(--c);animation:scatter 1s ease-out forwards}
+@keyframes scatter{from{transform:translate(0) rotate(0)}65%{opacity:1}to{transform:translate(var(--dx),var(--dy)) rotate(450deg);opacity:0}}
+@keyframes lift{from{transform:translate(-50%,0)}to{transform:translate(-50%,-55px);opacity:0}}
+body:not(.still) #payout{animation:land .24s ease-out}
+@keyframes land{from{opacity:.3}to{opacity:1}}
+body.still *{transition:none!important;animation:none!important}
+dialog{width:min(490px,94vw);max-height:88svh;overflow-y:auto;background:linear-gradient(#28203f,#191529);color:#faf4ff;border:1px solid #806496;box-shadow:0 25px 100px #03020b99;border-radius:22px;padding:clamp(18px,3vw,30px);scrollbar-color:#624877 transparent}
+dialog::backdrop{background:#0b0618c9;backdrop-filter:blur(5px)}
+h1,h2,p{margin:0}
+h1{font:700 26px Georgia,serif;margin:8px 0 18px;letter-spacing:-.5px;color:#fff0cf}
+h2{font-size:16px;margin:21px 0 6px;color:#ffdc92}
+p,details{font-size:15px;line-height:1.55;color:#d6cde7;margin-bottom:13px}
+small{letter-spacing:1.8px;color:#ffc46e;text-transform:uppercase;font-size:12px;font-weight:700}
+button{border:1px solid #685481;background:#392d53;border-radius:11px;color:#f9f3ff;font:600 15px 'Segoe UI',Arial,sans-serif;cursor:pointer;padding:11px 15px;min-height:43px}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:linear-gradient(#ffde82,#ffaa3e);color:#321b12;border-color:#ffe29b;box-shadow:0 3px #a95321;font-weight:750}
+button.danger{color:#ffb6b9;border-color:#8e4a68;background:#422237}
+button.close{float:right;border:0;font-size:24px;line-height:20px;width:38px;min-height:38px;padding:0}
+.row,dialog label,.buttons{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row,dialog label{padding:12px 0;border-bottom:1px solid #463955;color:#e3dcec;font-size:15px}
+.row b{color:#ffda89;text-align:right}
+.row span{overflow-wrap:anywhere}
+.buttons{flex-wrap:wrap;margin:14px 0 2px}
+.buttons button{flex:1 1 auto}
+input{accent-color:#c290ff;cursor:pointer;max-width:47%}
+input[type=checkbox]{width:21px;height:21px}
+summary{cursor:pointer;padding:12px 0;color:#dac3ff;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:600px){body{display:block}#game.phone{width:100vw}dialog{padding:18px}}
+@media(orientation:landscape) and (max-height:520px){body{display:grid}#game{width:min(100vw,162.896svh)}}

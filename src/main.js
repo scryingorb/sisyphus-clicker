@@ -1,310 +1,427 @@
-import {unifyArcade} from './arcade-layout.js';
-import { createCasinoUI } from './casino-ui.js';
-import { comboRows, comboSource, liveComboHTML } from './combo-ui.js';
-import { summitPreview,rewardText } from './mountain-goals.js';
-import { WORKER_PORTRAITS } from './worker-art.js';
-import './style.css';
-import './mythic-arcade.css';
-import './unified-arcade.css';
-import './reference-arcade.css';
-import { loadState, saveState, PUSHES_PER_CLIMB } from './state.js';
-import { GameScene } from './scene.js';
-import { GameSession } from './session.js';
-import { BoulderAudio } from './audio.js';
-import { settleAndSave } from './simulation.js';
-import { progressionUI } from './progression-ui.js';
-import { format, BALANCE, discover, powerBreakdown, atlasImpulse } from './progression.js';
-import { hasRelic, sparkClickMultiplier, sparkWorkerMultiplier } from './relics.js';
-import { GOLDEN } from './golden.js';
-import { FeedbackQueue, ChainFeedback, ComboHistory } from './feedback.js';
-import { approachNumber, ascentMilestones, numberMilestone, liveStats, clickIntensity } from './satisfaction.js';
+import './table.css'
+import sceneArt from './assets/ascent.png'
+import symbols from './assets/symbols.png'
+import { loadState, saveState, SAVE_KEY, newState } from './state.js'
+import { GameSession } from './session.js'
+import { settleAndSave } from './simulation.js'
+import { GameScene } from './scene.js'
+import { BoulderAudio } from './audio.js'
+import { Cabinet, rollOffset } from './cabinet.js'
+import { tableView, value, size, compact } from './table-view.js'
+import { PushInput } from './push-input.js'
+import { playDie, PRIZES } from './tyche.js'
+import { startTable } from './streak.js'
+import { chooseFate, FATES } from './casino.js'
+import { RELICS, acquireRelic, selectRelic } from './relics.js'
+import { discover, quote, buy, buyDivine, prestige, manualPower, mountain, WORKERS, UPGRADES, TIER_UPGRADES, DIVINE, COLLECTION, cosmeticUnlocked, format } from './progression.js'
+import { dialogBody } from './table-dialogs.js'
+import { updateSvgLayer } from './svg-update.js'
 
-const $ = selector => document.querySelector(selector);
-let storage;
-try { storage = window.localStorage; } catch { /* Play is available without storage. */ }
-const state = loadState(storage);
-let offlineSummary = settleAndSave(state, storage);
-const session = new GameSession(state);
-const settings = { muted: false, volume: .35, sfxVolume: .8, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
-try {
-  const saved = state.settings || JSON.parse(storage.getItem('sisyphus-settings-v1'));
-  if (saved) {
-    if (typeof saved.muted === 'boolean') settings.muted = saved.muted;
-    if (Number.isFinite(saved.volume)) settings.volume = Math.max(0, Math.min(1, saved.volume));
-    if(Number.isFinite(saved.sfxVolume))settings.sfxVolume=Math.max(0,Math.min(1,saved.sfxVolume));
-    if (typeof saved.reducedMotion === 'boolean') settings.reducedMotion = saved.reducedMotion;
-  }
-} catch { /* Use defaults. */ }
-const audio = new BoulderAudio(settings);
-const workerImages=WORKER_PORTRAITS.map(url=>{const image=new Image();image.src=url;return image;});
-const scene = new GameScene($('#scene'), state, workerImages);
-scene.reduced = settings.reducedMotion;
-let started = false, lastFrame = null, lastSave = 0, lastHUD = 0, lastShop=0, pressTimer;
-let displayedObols=state.obols, income=0, earnedInterval=0, incomeTime=0, workInterval=0, workTime=0;
 
-const feedback = new FeedbackQueue();
-const comboHistory=new ComboHistory();const chain=new ChainFeedback(comboHistory);let chainIndex=-1,lastProminent=-Infinity;
-let shownMessage=null,purchaseStarted=0;
-const purchasePanel=document.createElement('div');purchasePanel.id='purchase-impact';purchasePanel.hidden=true;$('#notification-detail').after(purchasePanel);
-function emitFeedback(event) {
-  if(!feedback.emit(event))return;
-  if(event.major||['defiance','golden','ascent','relic'].includes(event.kind)){
-    const kind=event.chainKind||(event.kind==='defiance'&&hasRelic(state,'atlas')||event.kind==='golden'&&powerBreakdown(state,'click').steps.length>=powerBreakdown(state).steps.length?'click':'worker');
-    if(chain.start(powerBreakdown(state,kind),session.time,{major:!!event.major,eventType:event.kind})){chainIndex=-1;lastProminent=session.time;}
-  }
-  if(!session.paused&&!document.hidden){audio.cue(event.kind==='ascent'&&state.tollRemaining>0?'relic':event.comparison?(event.major?'major':event.strength==='meaningful'?'power':event.tier!==null?'recruit':'purchase'):event.kind);}
-  if(event.major||event.stageChanged||['defiance','summit','prestige','ascent','number','golden','achievement'].includes(event.kind))scene.celebrate(event.kind,event.tier,session.time);
-  if(event.comparison){$('#passive-power').dataset.pulseUntil=String(session.time+1);$('#click-power').dataset.pulseUntil=String(session.time+1);if(event.major){scene.push(session.time*1000,1.5);scene.comboUntil=session.time+.6;}}
-  if(event.arrival)scene.arrive(event.tier,session.time);
-  if(event.key)document.querySelector('.live-power').dataset.pulseUntil=String(session.time+1);
-  if(event.gain>0)$('#income').dataset.pulseUntil=String(session.time+1);
-  if(['number','summit'].includes(event.kind)||event.major)$('#obols').dataset.pulseUntil=String(session.time+1);
-  const key=event.key?.replace('tier:','worker:');
-  const card=key&&document.querySelector(`[data-card-key="${key}"]`);
-  if(card&&event.comparison){const pop=document.createElement('span');pop.className='purchase-pop';pop.textContent=(event.comparison.percent===null?'NEW POWER':`${event.comparison.percent>=0?'+':''}${format(event.comparison.percent)}%`);card.querySelector('.purchase-pop')?.remove();card.append(pop);}
-  if(card){card.dataset.feedbackPulse=String(session.time+1.4);if(event.major||event.kind==='milestone')card.dataset.feedbackMajor='true';}
-  renderFeedback();
+const $=id=>document.getElementById(id)
+const root=$('game'),board=$('board'),panel=$('panel'),canvas=$('trail-view')
+$('scene').setAttribute('href',sceneArt)
+$('sprites').setAttribute('href',symbols)
+let storage, fresh=true
+try { storage=window.localStorage; fresh=!storage.getItem(SAVE_KEY) }catch{}
+const s=loadState(storage)
+if(fresh)startTable(s,crypto.getRandomValues(new Uint32Array(3)))
+const game=new GameSession(s)
+const settings={muted:false,volume:.35,sfxVolume:.8,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches}
+let closeFraming=false
+try{
+ const old=JSON.parse(storage.getItem('sisyphus-settings-v1')||'null')
+ if(old&&typeof old.muted==='boolean')settings.muted=old.muted
+ if(old&&Number.isFinite(old.volume))settings.volume=Math.min(1,Math.max(0,old.volume))
+ closeFraming=storage.getItem('sisyphus-framing')==='close'
+}catch{}
+Object.assign(settings,s.settings)
+const away=settleAndSave(s,storage)
+const audio=new BoulderAudio(settings)
+const ui={tab:0,qty:0,deck:false,training:false,closeFraming}
+const mobile=matchMedia('(max-width: 800px) and (orientation:portrait), (max-width:590px)')
+let scene=null,toastUntil=0,noteUntil=0,feedbackUntil=0,previousFrame=0,lastPaint=0,lastSave=0,unsaved=false
+let dialogName='',pending=null,announcement='',checked=0,lastGold=0,heldPointer=null
+let frozen=null,lastSceneDraw=-Infinity
+function tell(text,duration=2.25){
+ $('toast').textContent=text
+ $('toast').hidden=!text
+ toastUntil=game.time+duration
 }
-function renderFeedback(){
-  document.body.classList.toggle('paused',session.paused);
-  document.body.classList.toggle('reduced-motion',settings.reducedMotion);
-  const message=feedback.current;
-  $('#notification').hidden=!message;
-  if(message&&shownMessage!==message.id){
-    shownMessage=message.id;purchaseStarted=session.time;$('#notification').dataset.kind=message.kind;$('#notification').dataset.strength=message.strength||'';
-    $('#notification-title').textContent=message.title;$('#notification-detail').textContent=message.detail;
-  }
-  purchasePanel.hidden=!message?.comparison;
-  if(message?.comparison){const c=message.comparison,t=settings.reducedMotion?1:Math.min(1,(session.time-purchaseStarted)/.3),current=c.before+(c.after-c.before)*(1-(1-t)**3);purchasePanel.innerHTML=`<small>${c.label.toUpperCase()} | BEFORE ${format(c.before)} ${c.unit}</small><strong>${format(current)} <small>${c.unit}</small></strong><b>${c.percent===null?'NEW POWER':`${c.percent>=0?'+':''}${format(c.percent)}% ${c.lower?'LESS GRAVITY':'IMPROVEMENT'}`}</b>`;}
-  for(const card of document.querySelectorAll('[data-feedback-pulse]'))if(Number(card.dataset.feedbackPulse)<=session.time){delete card.dataset.feedbackPulse;delete card.dataset.feedbackMajor;}
+function save(){
+ s.settings={...settings}
+ const ok=saveState(storage,s,game.paused?s.lastSeen||Date.now():Date.now())
+ if(!ok&&!unsaved)tell('Local saving unavailable. Export a backup in Settings.',5)
+ unsaved=!ok
+ lastSave=game.time
 }
-$('#notification-close').onclick=()=>{feedback.dismiss();renderFeedback();};
-const renderProgression = progressionUI(state, session, persist, () => {feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();scene.finishReset();},emitFeedback);
-const chainPanel=document.createElement('section');chainPanel.id='bonus-chain';chainPanel.hidden=true;chainPanel.setAttribute('aria-label','Bonus calculation at activation');
-chainPanel.innerHTML='<div class="chain-heading"><span class="eyebrow">DIVINE COMBO</span><button id="chain-close" aria-label="Dismiss bonus calculation">&times;</button></div><div id="chain-sources"></div><strong id="chain-value" role="status" aria-live="polite"></strong><small class="combo-caption">Power at activation</small>';
-$('#game').append(chainPanel);$('#chain-close').onclick=()=>{chain.clear();chainPanel.hidden=true;};
-const relicStatus=document.createElement('small');relicStatus.id='relic-status';$('.scene-context').append(relicStatus);
-const comboDetails=document.createElement('details');comboDetails.id='combo-details';comboDetails.innerHTML='<summary>Relics &amp; live bonus calculation</summary><div id="combo-live"></div>';
-$('#mountain-goal').after(comboDetails);comboDetails.addEventListener('toggle',()=>{if(comboDetails.open)$('#combo-live').innerHTML=liveComboHTML(state);});
-function renderChain(){
-  const view=chain.view(session.time,settings.reducedMotion);chainPanel.hidden=!view;
-  if(!view)return;
-  chainPanel.style.opacity=String(view.opacity);
-  const value=$('#chain-value');
-  value.textContent=`${view.final?'DIVINE COMBO':'Building'}: ${format(view.displayed)} ${view.unit}${view.final?'!':''}`;
-  if(chainIndex===view.index)return;chainIndex=view.index;
-  value.setAttribute('aria-live',view.final?'polite':'off');
-  value.dataset.beat=String(view.index%2);chainPanel.dataset.operation=view.final?'final':view.step.operation;
-  $('#chain-sources').innerHTML=comboRows(view,view.index);
-  const strength=Math.min(3,Math.max(1,view.total/Math.max(.001,view.steps[0].result)));
-  if(!session.paused&&!document.hidden)audio.chain(view.index,view.final,strength);
-  const source=view.step&&comboSource(view.step);
-  const card=source?.id&&document.querySelector(`[data-card-key="relic:${source.id}"]`);
-  if(card)card.dataset.feedbackPulse=String(session.time+.7);
-  if(view.final&&strength>=1.5){scene.push(session.time*1000,Math.min(2,strength));scene.celebrate('combo',undefined,session.time);scene.comboUntil=session.time+.55;}
+function burst(big=false){
+ if(settings.reducedMotion||mobile.matches&&ui.deck)return
+ const target=$('sparks')
+ for(let i=0;i<(big?38:14);i++){
+  const part=document.createElement('i')
+  part.style.left=(mobile.matches?50:34.5)+'%'
+  part.style.top=(mobile.matches?44:56)+'%'
+  part.style.setProperty('--dx',((Math.random()-.5)*(mobile.matches?300:600))+'px')
+  part.style.setProperty('--dy',((Math.random()-.62)*(mobile.matches?210:320))+'px')
+  part.style.setProperty('--c',['#ffe39a','#f99842','#c891ff','#fff4ea'][i%4])
+  target.append(part);setTimeout(()=>part.remove(),1050)
+ }
 }
-const historyPanel=document.createElement('details');historyPanel.id='recent-combos';historyPanel.innerHTML='<summary>Recent Combos</summary><div></div>';document.querySelector('.shop-scroll').append(historyPanel);let historyVersion=-1;
-function renderHistory(){if(historyVersion===comboHistory.version)return;historyVersion=comboHistory.version;historyPanel.querySelector('div').innerHTML=comboHistory.items.length?comboHistory.items.map(item=>`<article><h3>${item.eventType}${item.repeats>1?' ? '+item.repeats+' similar events':''}</h3><strong>${format(item.total)} ${item.unit}</strong>${comboRows(item)}</article>`).join(''):'<p>Significant combos appear here during this session.</p>';}
-const casinoView=createCasinoUI(state,settings,audio,persist,(event,settled=false)=>{if(settled){scene.deferCasinoPush(event.push);return;}if(scene.revealCasinoPush(session.time)){$('#obols').dataset.pulseUntil=String(session.time+1);audio.cue(event.count>=4?'major':'power');}const snapshot=structuredClone(event);if(event.jackpot){snapshot.steps.push({label:'Olympus Jackpot',operation:'add',value:event.jackpot,result:event.total+event.jackpot});snapshot.total+=event.jackpot;}comboHistory.record(snapshot,event.mega?'Olympus Mega Jackpot':event.jackpot?'Olympus Jackpot':'Divine Reels');if(event.count>=2||event.jackpot){scene.celebrate(event.jackpot||event.mega?'jackpot':'combo',undefined,session.time);scene.comboUntil=session.time+.55;}if(event.jackpot||event.mega)audio.cue(event.mega?'mega':'jackpot');});
-const renderArcade=unifyArcade(state,scene,settings);
-$('#game').append($('#notification'));
-function persist() {
-  state.settings={...settings};
-  if (!saveState(storage, state, session.paused ? state.lastSeen || Date.now() : Date.now())) $('#save-status').textContent = 'SAVING UNAVAILABLE — EXPORT A BACKUP';
-  try { storage.setItem('sisyphus-settings-v1', JSON.stringify(settings)); } catch { /* In-memory settings still work. */ }
+const cabinet=new Cabinet(game,{
+ save,
+ checkpoint(auto){if(!cabinet.active)tell(`Checkpoint · +${value(auto.total)} Obols`);audio.cue(auto.jackpot?'jackpot':'milestone')},
+ start(event){
+   scene?.deferCasinoPush(event.push)
+   audio.cue('reelStart')
+   paint()
+ },
+ land(i){audio.reelStop(i)},
+ finish(e,result){
+   frozen=null
+   scene?.revealCasinoPush(game.time)
+   const big=e.jackpot||e.mega||e.jackpotTotal||e.count>=4&&!e.batch
+   audio.cue(big?'jackpot':e.count>=2?'power':'consolation')
+   if(big||e.count>=2){scene?.celebrate(big?'jackpot':'combo',undefined,game.time);burst(big)}
+   announcement=result.caption+' · '+result.detail
+   $('announce').textContent=announcement
+   feedbackUntil=game.time+6
+   paint()
+ }
+})
+const cache=new Map()
+let phone=null
+function fitScene(){
+ // The original animated mountain is the playing field, never a toggleable decoration.
+ canvas.hidden=false
+ if(!scene){
+   const atlas=new Image()
+   atlas.src=symbols
+   const portraits=[0,1,2,3].map(index=>({atlas,index}))
+   scene=new GameScene(canvas,s,portraits)
+   scene.arcadeFraming=true;scene.compactNotifications=true
+ }
+ scene.reduced=settings.reducedMotion
+ scene.tableFraming=true
+ scene.closeFraming=ui.closeFraming
+ scene.resize()
+ scene.draw(game.time*1000,game.resetElapsed)
 }
-function updateHUD(shop=true) {
-  if(shop){
-    const previous=[...state.achievements];discover(state);
-    const unlocked=state.achievements.filter(x=>!previous.includes(x));
-    if(unlocked.length){emitFeedback({kind:'achievement',key:'achievement',title:'Achievement unlocked',detail:unlocked.join(' · ')});persist();}
-  }
-  if(shop)renderProgression();
-  $('#golden-status').hidden=state.goldenBoost<=0;
-  $('#golden-status').textContent=`GOLDEN ${Math.ceil(state.goldenBoost)}s · ×${format(GOLDEN.clickMultiplier*sparkClickMultiplier(state))} clicks · ${state.boost>0?'Defiance crew bonus takes priority':`×${format(GOLDEN.workerMultiplier*sparkWorkerMultiplier(state))} crew`}`;
-  $('#relic-status').textContent=[hasRelic(state,'atlas')?(state.boost>0?`Atlas +${format(atlasImpulse(state))} m/s, then ×1.15`:'Atlas: awaiting Defiance'):null,hasRelic(state,'toll')?(state.tollRemaining>0?`Toll ${Math.ceil(state.tollRemaining)}s · ×1.2 Shades`:'Toll: awaiting checkpoint'):null,hasRelic(state,'zeus')?'Zeus: Golden bonuses enhanced':null,hasRelic(state,'chronos')?(state.passiveSeconds>=30?'Chronos ×1.1 crew':`Chronos ${Math.floor(state.passiveSeconds)}/30s passive`):null].filter(Boolean).join(' · ');
-  if(comboDetails.open)$('#combo-live').innerHTML=liveComboHTML(state);
-  const stats=liveStats(state);
-  $('#obols').textContent=format(displayedObols);
-  $('#obols').title=`${state.obols.toLocaleString('en-US',{maximumFractionDigits:2})} Obols available`;
-  $('#income').textContent=`${format(session.paused?0:income)} Obols/s earned`;
-  $('#click-power').textContent=`+${format(stats.click)} m/s`;
-  $('#passive-power').textContent=`${format(stats.power)} power`;
-  $('#climb-speed').textContent=`${format(stats.speed)} m/s`;
-  if($('#lifetime-stats').open)$('#production-stats').innerHTML=`<p>${format(state.earned)} lifetime Obols earned · ${stats.workers} workers</p><p>${format(state.lifetimeDistance)} m climbed since distance tracking began</p><p>Crew work is workforce power accumulated over time. It is not spendable Obols.</p>${stats.tiers.map((power,i)=>`<p>${['Shades','Laborers','Automatons','Engines'][i]}: ${format(power)} power</p>`).join('')}<p>Earnings ×${format(stats.earningsMultiplier)} · Workforce bonus ×${format(stats.boost)}</p><p>${state.runSummits} summits this run · Best ${state.bestRun} · ${format(state.favor)} Favor held / ${format(state.lifetimeFavor)} earned</p>`;
-  $('#total').textContent = state.totalPushes.toLocaleString('en-US');
-  const visibleHeight=scene.presentationState(session.time).climbPushes;
-  $('#progress').textContent = Math.floor(visibleHeight / PUSHES_PER_CLIMB * 100);
-  $('#progress-bar').style.width = `${visibleHeight / PUSHES_PER_CLIMB * 100}%`;
-  $('.progress-track').setAttribute('aria-valuenow',visibleHeight.toFixed(1));
-  $('#climbs').textContent = state.completedClimbs.toLocaleString('en-US');
-  $('#push').disabled = session.paused || state.isResetting;
-  const speed = stats.speed;
-  $('#motion').textContent = state.isResetting ? 'SUMMIT REACHED' : Math.abs(speed) < .12 ? 'HOLDING GROUND' : speed < 0 ? 'ROLLING DOWN — CLICK TO BRAKE' : 'CLIMBING UPHILL';
-  $('#speed-bar').style.width = `${Math.min(100, Math.abs(speed) / 12 * 100)}%`;
-  $('#speed-bar').classList.toggle('downhill', speed < 0);
-  if (session.resetElapsed !== null) $('#status').textContent = session.resetElapsed > .5 ? 'The stone returns. The story continues.' : 'For a moment, the world is still.';
-  else if (speed < -.15) $('#status').textContent = 'Brake the roll. Then push again.';
-  else if (state.climbPushes > 74) $('#status').textContent = 'So close to the sky.';
-  else $('#status').textContent = state.completedClimbs > 0n ? 'And still, we begin again.' : 'A little higher. Again.';
+function paint(){
+ const m=mobile.matches
+ if(m!==phone){
+   phone=m
+   root.classList.toggle('phone',m)
+   for(const node of [board,$('backdrop')])node.setAttribute('viewBox','0 0 '+size(m).join(' '))
+   fitScene()
+ }
+ const receipt=cabinet.active
+ // Delay visible reward until the last reel lands. Engine settlement already happened.
+ const snapshot=frozen&&cabinet.busy?frozen:null
+ ui.wallet=snapshot?Math.min(s.obols,snapshot.obols):s.obols
+ ui.stock=snapshot?snapshot.spins:s.spins
+ ui.jackpot=snapshot?snapshot.jackpotMeter:s.jackpotMeter
+ ui.streak=snapshot?snapshot.matchStreak:s.matchStreak
+ ui.height=snapshot?snapshot.height:s.climbPushes
+ ui.symbols=receipt?.symbols??cabinet.lastSymbols
+ ui.spinning=cabinet.busy
+ ui.muted=settings.muted
+ ui.result=game.time<feedbackUntil?cabinet.result:null
+ if(game.time>noteUntil)ui.dieNote=''
+ document.body.classList.toggle('still',settings.reducedMotion)
+ const view=tableView(s,ui,m)
+ for(const [id,entry] of cache)if(!(id in view)){entry.node.remove();cache.delete(id)}
+ for(const [id,html] of Object.entries(view)){
+   let entry=cache.get(id)
+   if(!entry){
+     const group=document.createElementNS('http://www.w3.org/2000/svg','g')
+     group.id='layer-'+id
+     ;(id==='background'||id==='vista'?$('backdrop'):$('layers')).append(group)
+     entry={node:group}
+     cache.set(id,entry)
+   }
+   if(entry.html===html)continue
+   const old=entry.node.contains(document.activeElement)?document.activeElement.id:null
+   updateSvgLayer(entry.node,html)
+   entry.html=html
+   if(old&&document.activeElement?.id!==old)$(old)?.focus({preventScroll:true})
+ }
+ lastPaint=game.time
 }
-function pause(reason = 'Take a breath. The mountain can wait.') {
-  if (!session.paused) persist();
-  session.pause(); audio.update(0, true); lastFrame = null; persist(); updateHUD();
-  $('#pause-title').textContent = started ? 'The ascent is paused.' : 'The eternal ascent';
-  $('#pause-reason').textContent = started ? reason : 'Reach the summit. Begin again. Every push counts.';
-  if (offlineSummary.seconds >= 1) {
-    const summary=$('#offline-summary');summary.hidden=false;
-    summary.innerHTML=`<h3>WELCOME BACK!</h3><dl><dt>Time credited</dt><dd>${format(offlineSummary.seconds/60)} min</dd><dt>Spins earned</dt><dd>+${format(offlineSummary.spins||0)}</dd><dt>Available spins</dt><dd>${format(state.spins)}</dd><dt>Obols earned</dt><dd>+${format(offlineSummary.obols)}</dd><dt>Summits</dt><dd>${offlineSummary.mountains}</dd></dl>`;
-    if(offlineSummary.unlocks.length){const p=document.createElement('p');p.textContent='Discoveries: '+offlineSummary.unlocks.join(', ');summary.append(p);}
-    offlineSummary = { seconds: 0 };
-  }
-  $('#resume').textContent = started ? 'RESUME ASCENT' : 'BEGIN ASCENT';
-  if (!document.querySelector('dialog[open]')) $('#pause-dialog').showModal();
+function reels(){
+ if(!cabinet.active||settings.reducedMotion||mobile.matches&&ui.deck)return
+ for(let i=0;i<5;i++){
+   const y=rollOffset(cabinet.age,i)*(mobile.matches?69:118)
+   $('wheel'+i)?.setAttribute('transform',`translate(0 ${y.toFixed(2)})`)
+ }
+ audio.reelTick()
 }
-function resume() {
-  if (document.hidden || !document.hasFocus()) return;
-  for (const dialog of document.querySelectorAll('dialog')) if (dialog.open) dialog.close();
-  const away = settleAndSave(state, storage);
-  if (away.mountains) scene.finishReset();
-  session.resetElapsed = state.isResetting ? 2.9-state.returnRemaining : null;
-  if (away.seconds > 10) $('#away-notice').textContent = `Away ${format(away.seconds/60)} min | +${format(away.obols)} Obols | ${away.mountains} mountains${away.unlocks.length ? ' | '+away.unlocks.join(', ') : ''}`;
-  $('#offline-summary').hidden=true;
-  if(away.seconds>10)feedback.emit({kind:'away',title:'Welcome back',detail:`+${format(away.obols)} Obols and ${away.mountains} summits while away.`});
-  displayedObols=state.obols;income=earnedInterval=incomeTime=workInterval=workTime=0;
-  casinoView.sync();started = true; session.resume(); lastFrame = null; audio.unlock(); updateHUD();
+function push(){
+ const bonus=s.streakBank,boost=s.boost,stock=s.spins
+ if(!game.push())return
+ scene?.push(game.time*1000,1)
+ audio.push({charge:s.defiance,boost:s.boost>0,intensity:1})
+ if(!settings.reducedMotion){
+   const fx=document.createElement('b')
+   fx.textContent='+'+value(manualPower(s))
+   fx.style.left=(mobile.matches?52:45)+'%';fx.style.top=(mobile.matches?18:25)+'%'
+   $('sparks').append(fx);setTimeout(()=>fx.remove(),900)
+ }
+ if(bonus)tell(`Streak collected · +${compact(bonus)} ${bonus===1?'spin':'spins'}`)
+ else if(!boost&&s.boost){tell('Defiance! +1 die and boosted energy for 12s');audio.cue('defiance')}
+ else if(!stock&&s.spins){audio.cue('bank');tell('Spin ready',1)}
+ if(stock!==s.spins)feedbackUntil=0
+ save();paint()
 }
-function push() {
-  const boosted=state.boost>0;
-  const before=state.boulderVelocity;
-  const exceptional=session.time-lastProminent>=8?powerBreakdown(state,'click'):null;
-  if (!session.push()) return;
+const input=new PushInput(push)
+function spin(rapid){
+ if(cabinet.busy){if(!rapid)cabinet.finish();return}
+ if(!s.spins&&!rapid){push();return}
+ frozen={obols:s.obols,spins:Math.max(0,s.spins-(rapid?Math.min(10,s.spins):1)),jackpotMeter:s.jackpotMeter,matchStreak:s.matchStreak,height:s.climbPushes}
+ if(!cabinet.spin(rapid))frozen=null
+}
+function die(action){
+ const outcome=playDie(s,action)
+ if(!outcome)return
+ const {face,paid,complete}=outcome
+ ui.dieNote=!complete?`Rolled ${face} · ${PRIZES[s.dieStage]} spins on the table`:paid?`Banked ${paid} spin${paid===1?'':'s'}`:`Rolled ${face} · No prize`
+ audio.cue(paid?'bank':complete?'consolation':'risk')
+ if(paid>=4)burst(true)
+ noteUntil=game.time+4
+ $('announce').textContent=ui.dieNote
+ save()
+}
 
-  if(exceptional&&exceptional.steps.length>=3&&exceptional.total>=exceptional.steps[0].result*1.5){if(chain.start(exceptional,session.time)){chainIndex=-1;lastProminent=session.time;}}
-  const impulse=(state.boulderVelocity-before)*scene.mountainLength()/100;
-  scene.gains.add(impulse,'click',session.time);
-  audio.unlock(); audio.push({charge:state.defiance,boost:state.boost>0,intensity:clickIntensity(state,impulse)}); scene.push(session.time * 1000,clickIntensity(state,impulse));
-  $('.defiance-block').dataset.pulseUntil=String(session.time+.35);
-  $('#push').classList.add('pressed'); clearTimeout(pressTimer);
-  pressTimer = setTimeout(() => $('#push').classList.remove('pressed'), 110);
-  updateHUD(); persist();
-  if(!boosted&&state.boost>0)emitFeedback({kind:'defiance',title:'Defiance awakened',detail:`x${BALANCE.defianceMultiplier+.25*state.divine[3]} workforce power for ${BALANCE.defianceDuration} seconds.`});
+
+function purchase(i){
+ if(ui.tab===1&&!ui.training&&i===3){ui.training=true;return}
+ if(cabinet.busy){tell('Finish the spin first');return}
+ let ok=false,name='',message=''
+ if(ui.tab<2){
+   const kind=ui.tab===0?'worker':ui.training?'tier':'upgrade'
+   const quantity=[1,10,'max'][ui.qty]
+   const offer=quote(s,kind,i,quantity)
+   if(offer.reason){tell(offer.reason);return}
+   name=(kind==='worker'?WORKERS:kind==='tier'?TIER_UPGRADES:UPGRADES)[i].name
+   ok=buy(s,kind,i,quantity)
+   if(ok&&kind==='worker'){scene?.arrive(i,game.time);audio.cue('recruit')}
+   message=`+${offer.count} ${name}`
+ }else if(ui.tab===2){
+   const relic=RELICS[i]
+   name=relic.name
+   if(s.relics.includes(relic.id)){
+     ok=selectRelic(s,relic.id)
+     message=ok?(s.activeRelics.includes(relic.id)?'Equipped ':'Unequipped ')+name:'Unequip another relic first'
+   }else{
+     ok=acquireRelic(s,relic.id)
+     message=ok?name+' acquired':s.completedClimbs<BigInt(relic.at)?`Reach ${relic.at} lifetime summits`:`Need ${value(relic.cost-s.obols)} more Obols`
+   }
+ }else{
+   name=DIVINE[i];ok=buyDivine(s,i)
+   message=ok?`${name} · Level ${s.divine[i]}`:'Earn more Favor through prestige'
+ }
+ if(ok){audio.cue('purchase');discover(s);save()}
+ tell(message||'Unavailable')
 }
-$('#game').addEventListener('pointerdown', event => {
-  if (event.button === 0 && !event.target.closest('button, a, input, dialog, label')) push();
-});
-$('#push').addEventListener('click', push);
-$('#resume').addEventListener('click', resume);
-$('#pause').addEventListener('click', () => pause());
-$('.wordmark').addEventListener('click', event => { event.preventDefault(); pause(); });
-function showSettings() {
-  pause(); $('#pause-dialog').close(); $('#settings-dialog').showModal();
+function show(name,extra=''){
+ input.release()
+ dialogName=name
+ if(!game.paused){save();game.pause();audio.update(0,true)}
+ panel.innerHTML=dialogBody(name,s,ui,settings,cabinet.results,unsaved,extra)
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0
+ $('resume')?.focus({preventScroll:true})
 }
-$('#settings').addEventListener('click', showSettings);
-$('#pause-settings').addEventListener('click', showSettings);
-$('#settings-close').addEventListener('click', () => { $('#settings-dialog').close(); pause(); });
-$('#mute').checked = settings.muted; $('#volume').value = settings.volume * 100; $('#sfx-volume').value=settings.sfxVolume*100; $('#reduced-motion').checked = settings.reducedMotion;
-for (const id of ['mute', 'volume', 'sfx-volume', 'reduced-motion']) $(`#${id}`).addEventListener('input', () => {
-  settings.muted = $('#mute').checked; settings.volume = Number($('#volume').value) / 100;settings.sfxVolume=Number($('#sfx-volume').value)/100;
-  settings.reducedMotion = $('#reduced-motion').checked; scene.reduced = settings.reducedMotion;
-  audio.unlock(); audio.update(0, true); persist();
-});
-async function fullscreen() {
-  try {
-    if (window.desktop) await window.desktop.toggleFullscreen();
-    else if (document.fullscreenElement) await document.exitFullscreen();
-    else await document.documentElement.requestFullscreen();
-  } catch { $('#status').textContent = 'Fullscreen is unavailable in this window.'; }
+function resume(){
+ if(document.hidden)return
+ panel.close();dialogName='';pending=null
+ previousFrame=0;game.resume();audio.update(0,false)
+ save();paint()
 }
-$('#fullscreen').addEventListener('click', fullscreen);
-$('#restart').addEventListener('click', () => { $('#settings-dialog').close(); $('#restart-dialog').showModal(); });
-$('#restart-cancel').addEventListener('click', () => { $('#restart-dialog').close(); $('#settings-dialog').showModal(); });
-$('#restart-confirm').addEventListener('click', () => {
-  feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();session.restart(); scene.finishReset(); started = false; $('#restart-dialog').close(); persist(); updateHUD(); pause();
-});
-$('#export').addEventListener('click', async () => {
-  try {
-    const json = JSON.stringify({...state,totalPushes:String(state.totalPushes),completedClimbs:String(state.completedClimbs)},null,2);
-    if (window.desktop) {
-      const exported = await window.desktop.exportSave(json);
-      $('#backup-status').textContent = exported ? 'Save exported.' : 'Export canceled.';
-    } else {
-      const blob = new Blob([json], {type:'application/json'});
-      const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = 'sisyphus-save.json'; $('#settings-dialog').append(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000); $('#backup-status').textContent = 'Save exported.';
-    }
-  } catch { $('#backup-status').textContent = 'Export failed. Choose a writable location and try again.'; }
-});
-$('#import').addEventListener('click', () => $('#import-file').click());
-let pendingImport = null;
-$('#import-file').addEventListener('change', async event => {
-  const file = event.target.files[0]; event.target.value = ''; if (!file) return;
-  try {
-    if (file.size > 100000) throw new Error('File too large');
-    const raw = await file.text(), parsed = JSON.parse(raw);
-    if (!/^\d+$/.test(String(parsed.totalPushes)) || !/^\d+$/.test(String(parsed.completedClimbs)) || !Number.isFinite(parsed.climbPushes) || parsed.climbPushes < 0 || parsed.climbPushes > PUSHES_PER_CLIMB) throw new Error('Invalid save');
-    pendingImport = loadState({getItem: () => raw});
-    $('#settings-dialog').close(); $('#import-dialog').showModal();
-  } catch { $('#backup-status').textContent = 'That file is not a valid Sisyphus save.'; }
-});
-$('#import-cancel').addEventListener('click', () => { pendingImport = null; $('#import-dialog').close(); $('#settings-dialog').showModal(); });
-$('#import-confirm').addEventListener('click', () => {
-  feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();
-  Object.assign(state,pendingImport); state.lastSeen=Date.now(); pendingImport = null;
-  if(state.settings) Object.assign(settings,state.settings);
-  $('#mute').checked=settings.muted; $('#volume').value=settings.volume*100;$('#sfx-volume').value=settings.sfxVolume*100; $('#reduced-motion').checked=settings.reducedMotion; scene.reduced=settings.reducedMotion;
-  session.resetElapsed = state.isResetting ? 0 : null; scene.finishReset(); started = true;
-  $('#import-dialog').close(); persist(); updateHUD(); pause('Save imported. Resume when you are ready.');
-});
-for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('cancel', event => {
-  event.preventDefault();
-  if (dialog.id !== 'pause-dialog') { dialog.close(); pause(); }
-});
-window.addEventListener('keydown', event => {
-  const formControl = event.target.closest('input, button, select, a');
-  if (event.code === 'Escape' && !document.querySelector('dialog[open]')) { event.preventDefault(); pause(); }
-  if (event.code === 'KeyP' && !event.target.closest('input, select') && !event.repeat && !$('#settings-dialog').open && !$('#restart-dialog').open && !$('#import-dialog').open && !$('#prestige-dialog').open) {
-    event.preventDefault(); session.paused ? resume() : pause();
-  }
-  if (event.code === 'F11') { event.preventDefault(); if (!event.repeat) fullscreen(); }
-  if (event.code === 'Space' && !formControl && !document.querySelector('dialog[open]')) { event.preventDefault(); if (!event.repeat) push(); }
-});
-window.addEventListener('blur', () => pause('Window inactive. Resume when you are ready.'));
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause('The window was hidden. Your progress is safe.'); });
-window.desktop?.onPause(() => pause('Window inactive. Resume when you are ready.'));
-window.addEventListener('pagehide', persist);
-window.addEventListener('beforeunload', persist);
-function frame(time) {
-  const delta = lastFrame === null ? 0 : Math.max(0,(time-lastFrame)/1000); lastFrame = time;
-  const boosted=state.boost>0;
-  const reward=summitPreview(state);
-  const goldenActive=state.goldenBoost>0;
-  const chronosActive=state.passiveSeconds>=30;
-  const oldHigh=state.highWater,oldEarned=state.earned,oldWork=session.metrics.work,oldTime=session.time;
-  if (session.tick(delta)) { scene.finishReset(); persist();emitFeedback({kind:'summit',title:'Summit conquered',detail:`${rewardText(reward)}. Next: ${reward.next.name}.`}); }
-  if(!goldenActive&&state.goldenBoost>0){emitFeedback({kind:'golden',key:'golden',major:true,title:'Golden Boulder activated',detail:'Automatic divine boost: stronger pushes and workforce for 20 seconds.'});persist();}
-  if(goldenActive&&state.goldenBoost===0)emitFeedback({kind:'expired',key:'golden',title:'The golden glow fades',detail:'Your permanent upgrades and workforce keep going.'});
-  if(!chronosActive&&state.passiveSeconds>=30)emitFeedback({kind:'relic',key:'chronos-charge',title:'Chronos rewards patience',detail:'×1.1 workforce while passive climbing continues. A push or stopping resets the charge.'});
-  const elapsed=session.time-oldTime;
-  if(elapsed>0) {
-    earnedInterval+=Math.max(0,state.earned-oldEarned);incomeTime+=elapsed;
-    workInterval+=Math.max(0,session.metrics.work-oldWork);workTime+=elapsed;
-    if(incomeTime>=1){audio.coin(earnedInterval);income=earnedInterval/incomeTime;earnedInterval=incomeTime=0;}
-    if(workTime>=1.25){scene.gains.add(workInterval,'worker',session.time);workInterval=workTime=0;}
-    const marks=ascentMilestones(oldHigh,state.highWater);
-    if(marks.length){const mark=marks.at(-1);emitFeedback({kind:'ascent',key:'ascent',title:({25:'Keep pushing!',50:'Halfway there!',75:'Summit in sight!',100:'Mountain conquered!'})[mark],detail:`${mark}% of this mountain climbed.`});}
-    const threshold=numberMilestone(oldEarned,state.earned);
-    if(threshold)emitFeedback({kind:'number',key:'earned',title:`${format(threshold)} Obols earned`,detail:'A lifetime milestone. Every ascent adds up.'});
-  }
-  displayedObols=approachNumber(displayedObols,state.obols,delta,settings.reducedMotion||session.paused);
-  for(const node of document.querySelectorAll('[data-pulse-until]'))if(Number(node.dataset.pulseUntil)<=session.time)delete node.dataset.pulseUntil;
-  if(boosted&&state.boost===0){persist();emitFeedback({kind:'expired',title:'Defiance rests',detail:'Your workforce returns to its steady pace. Recovery continues.'});}
-  feedback.tick(delta,session.paused);renderFeedback();renderHistory();renderChain();if(casinoView.render(session.time,session.paused)){chainPanel.hidden=true;}
-  if(!document.hidden){scene.draw(session.time * 1000, session.resetElapsed);renderArcade(session.time);}
-  audio.update(state.isResetting?0:state.boulderVelocity, session.paused);
-  if (time-lastHUD>=80) { const shop=time-lastShop>=250;updateHUD(shop);if(shop)lastShop=time;lastHUD=time; }
-  if (!session.paused && time-lastSave>=1000) { persist(); lastSave=time; }
-  requestAnimationFrame(frame);
+function resetPresentation(){
+ frozen=null;feedbackUntil=noteUntil=0
+ cabinet.reset();scene?.clearFeedback();scene?.finishReset()
+ game.resetElapsed=s.isResetting?0:null
+ ui.deck=false;ui.tab=0;ui.training=false;ui.qty=0;ui.dieNote=''
+ tell('');fitScene();save();paint()
 }
-updateHUD(); pause(); requestAnimationFrame(frame);
+function toggleFraming(){
+ ui.closeFraming=!ui.closeFraming
+ try{storage.setItem('sisyphus-framing',ui.closeFraming?'close':'wide')}catch{}
+ fitScene()
+}
+async function exportGame(){
+ const json=JSON.stringify({...s,totalPushes:String(s.totalPushes),completedClimbs:String(s.completedClimbs)},null,2)
+ let msg='Save exported.'
+ try{
+   if(window.desktop){if(!await window.desktop.exportSave(json))msg='Export canceled.'}
+   else{
+     const link=document.createElement('a')
+     const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+     link.href=url;link.download='sisyphus-save.json';panel.append(link);link.click();link.remove()
+     setTimeout(()=>URL.revokeObjectURL(url),2000)
+   }
+ }catch{msg='Could not write the save file.'}
+ if($('backup'))$('backup').textContent=msg
+}
+$('import-file').addEventListener('change',async event=>{
+ const file=event.target.files[0]
+ event.target.value=''
+ if(!file)return
+ try{
+   if(file.size>500000)throw Error()
+   const raw=await file.text(),d=JSON.parse(raw)
+   if(!/^\d+$/.test(String(d.totalPushes))||!/^\d+$/.test(String(d.completedClimbs))||!Number.isFinite(d.climbPushes)||d.climbPushes<0||d.climbPushes>100)throw Error()
+   pending=loadState({getItem:()=>raw})
+   if(pending.totalPushes!==BigInt(d.totalPushes)||pending.completedClimbs!==BigInt(d.completedClimbs)||pending.climbPushes!==d.climbPushes)throw Error()
+   show('import',`${format(pending.totalPushes)} pushes · ${format(pending.completedClimbs)} lifetime summits`)
+ }catch{pending=null;if($('backup'))$('backup').textContent='Choose a valid Sisyphus JSON save.'}
+})
+panel.addEventListener('input',event=>{
+ const node=event.target
+ if(!['muted','reducedMotion','volume','sfxVolume'].includes(node.id))return
+ settings[node.id]=node.type==='checkbox'?node.checked:Number(node.value)/100
+ if(scene)scene.reduced=settings.reducedMotion
+ audio.update(0,true);save();paint()
+})
+panel.addEventListener('click',e=>{
+ const key=e.target.closest('[data-key]')?.dataset.key
+ if(!key)return
+ audio.unlock()
+ if(key==='resume'||key==='dismiss')resume()
+ else if(key==='export')exportGame()
+ else if(key==='import')$('import-file').click()
+ else if(key==='reset-confirm'){
+   game.restart();startTable(s,crypto.getRandomValues(new Uint32Array(3)))
+   resetPresentation();resume()
+ }else if(key==='import-confirm'&&pending){
+   Object.assign(s,newState(),pending)
+   s.lastSeen=Date.now()
+   if(s.settings)Object.assign(settings,s.settings)
+   resetPresentation();resume();tell('Save imported')
+ }else if(key==='prestige-confirm'){
+   if(!cabinet.busy&&prestige(s)){resetPresentation();resume();audio.cue('prestige');tell('Prestige · Divine upgrades retained')}
+   else {resume();tell('Complete the spin and reach the required summit')}
+ }else if(key.startsWith('bless')){
+   if(chooseFate(s,FATES[Number(key.at(-1))].id)){resume();audio.cue('blessing');tell('Blessing active for 120s')}
+ }else if(key.startsWith('wear')){
+   const item=COLLECTION[Number(key.at(-1))]
+   if(cosmeticUnlocked(s,item.id)){s.cosmetics[item.kind==='boulder'?0:1]=item.id;save();show('stats')}
+ }else if(key==='training'){ui.training=true;resume()}
+ else if(key.startsWith('purchase')){resume();purchase(Number(key.at(-1)));paint()}
+ else show(key)
+})
+panel.addEventListener('cancel',e=>{e.preventDefault();resume()})
+async function fullscreen(){
+ try{
+   if(window.desktop)await window.desktop.toggleFullscreen()
+   else if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+ }catch{tell('Fullscreen is unavailable here')}
+}
+function act(k){
+ if(game.paused||!k)return
+ audio.unlock()
+ if(k==='spin-ready'||k==='rapid')spin(k==='rapid')
+ else if(k==='push'||k==='slope')push()
+ else if(k==='home'){ui.deck=false;fitScene()}
+ else if(k==='trail')toggleFraming()
+ else if(k==='mute'){settings.muted=!settings.muted;audio.update(0,false);save()}
+ else if(k==='fullscreen')fullscreen()
+ else if(/^tab\d$/.test(k)){ui.tab=Number(k.at(-1));ui.training=false;ui.qty=0;ui.deck=mobile.matches;fitScene()}
+ else if(k==='back')ui.training=false
+ else if(k.startsWith('qty'))ui.qty=Number(k.at(-1))
+ else if(k.startsWith('buy'))purchase(Number(k.at(-1)))
+ else if(k.startsWith('die-'))die(k.slice(4))
+ else show(({jackpot:'paytable',defiance:'rules',help:'rules',wardrobe:'stats',records:'stats',strength:'stats',statsMobile:'stats'})[k]||k)
+ paint()
+}
+const actionAt=target=>target?.closest?.('[data-action]:not(.off)')?.dataset.action
+function isPush(k){return k==='push'||k==='slope'||k==='spin-ready'&&!s.spins&&!cabinet.busy}
+board.addEventListener('pointerdown',e=>{
+ if(e.button||!e.isPrimary||game.paused)return
+ const key=actionAt(e.target)
+ if(!key)return
+ audio.unlock()
+ board.setPointerCapture(e.pointerId)
+ heldPointer={id:e.pointerId,key,x:e.clientX,y:e.clientY,holding:isPush(key)}
+ if(heldPointer.holding){
+   e.preventDefault();input.start(e.pointerId,game.time)
+ }
+})
+board.addEventListener('pointerup',e=>{
+ const held=heldPointer
+ if(!held||held.id!==e.pointerId)return
+ input.release(held.id);heldPointer=null
+ if(!held.holding&&Math.hypot(held.x-e.clientX,held.y-e.clientY)<18)act(held.key)
+})
+for(const kind of ['pointercancel','lostpointercapture'])board.addEventListener(kind,e=>{
+ if(heldPointer?.id===e.pointerId)heldPointer=null
+ input.release(e.pointerId)
+})
+board.addEventListener('click',e=>{if(!e.detail)act(actionAt(e.target))})
+window.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.code==='F11'){e.preventDefault();if(!e.repeat)fullscreen();return}
+ if(panel.open){
+   if(e.code==='KeyP'&&dialogName==='pause'&&!e.repeat)resume()
+   return
+ }
+ const target=actionAt(e.target)
+ if(e.code==='Space'||e.code==='Enter'){
+   e.preventDefault()
+   if(e.repeat)return
+   audio.unlock()
+   if(e.code==='Space')input.start('space',game.time)
+   else act(target||'spin-ready')
+ }else if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){e.preventDefault();show('pause')}
+})
+window.addEventListener('keyup',e=>{if(e.code==='Space')input.release('space')})
+function inactive(){
+ input.release();heldPointer=null
+ if(!panel.open)show('pause','Your progress is safe.')
+}
+window.addEventListener('blur',inactive)
+window.desktop?.onPause(inactive)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)inactive()})
+window.addEventListener('pagehide',save)
+window.addEventListener('beforeunload',save)
+window.addEventListener('resize',()=>{paint();fitScene()})
+function frame(now){
+ const delta=previousFrame?Math.max(0,(now-previousFrame)/1000):0
+ previousFrame=now
+ if(!game.paused){
+   const prior=game.time
+   const summit=game.tick(delta)
+   if(summit){
+     scene?.finishReset();audio.cue('summit')
+     tell('Summit '+s.runSummits+' · '+mountain(s).name)
+     save()
+   }
+   if(!lastGold&&s.goldenBoost){tell('Golden Boulder · 20s power boost');audio.cue('golden')}
+   lastGold=s.goldenBoost
+   input.tick(game.time,game.paused||s.isResetting)
+   cabinet.tick(game.time-prior,settings.reducedMotion)
+   if(game.time-checked>=.35||game.time<checked){
+     const old=s.achievements.length;discover(s)
+     if(old<s.achievements.length){tell(s.achievements.at(-1)+' · Free spin');save()}
+     checked=game.time
+   }
+   if(game.time>=toastUntil)$('toast').hidden=true
+   if(game.time-lastPaint>=.10)paint()
+   reels()
+   if(scene&&(game.time-lastSceneDraw>=1/30||game.time<lastSceneDraw)){
+     scene.draw(game.time*1000,game.resetElapsed);lastSceneDraw=game.time
+   }
+   audio.update(s.isResetting?0:s.boulderVelocity,false)
+   if(game.time-lastSave>=1)save()
+ }
+ requestAnimationFrame(frame)
+}
+game.resume()
+paint()
+save()
+if(away.seconds>60&&(away.obols>0||away.mountains>0||away.spins>0)){
+ show('away',`+${value(away.obols)} Obols · +${compact(away.spins)} spins · ${away.mountains} summits`)
+}
+requestAnimationFrame(frame)
