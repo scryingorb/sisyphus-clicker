@@ -5,6 +5,7 @@ const root=process.argv[2]||'src',output=process.argv[3]||'test-results/mountain
 const load=file=>import(pathToFileURL(path.resolve(root,file)));
 const {newState}=await load('state.js'),{GameSession}=await load('session.js'),{advanceProgress,settleOffline}=await load('simulation.js');
 const P=await load('progression.js');
+const D=await load('tyche.js').catch(()=>null);
 const G=await load('golden.js').catch(()=>null);
 const R=await load('relics.js').catch(()=>null);
 const C=await load('casino.js').catch(()=>null);
@@ -27,6 +28,11 @@ function run(mode='relaxed',state=newState(),imperfect=false,target=28,catchGold
     advanceProgress(state,.05);
     if(casino?.fate&&state.fatePending&&state.blessingRemaining<=0)C.chooseFate(state,casino.fate);
     if(casino?.interactive){
+      if(D && state.dice && !state.isResetting) {
+        const result=D.playDie(state,casino.press?'roll':'bank');
+        if(result?.face)riskChoices++;
+        if(result)riskPaid+=result.paid;
+      }
       if(state.spins&&t>=nextSpin){
         const m=P.mountain(state),event=C.spinEarned(state);
         if(event){
@@ -70,7 +76,7 @@ function run(mode='relaxed',state=newState(),imperfect=false,target=28,catchGold
     for(let i=1;i<4;i++)if(P.workerUnlocked(state,i)&&!unlocked.has(i)){unlocked.add(i);events.push({event:`unlock ${P.WORKERS[i].name}`,seconds:t});}
     if(state.runSummits!==lastSummit){const seconds=t-lastTime;mountains.push({mountain:lastSummit+1,seconds,cumulative:t,averageWorkerPower:workerOutput/seconds,clickImpulse,averageAutoSpeed:autoDistance/seconds,effectiveClimbingSpeed:climbDistance/seconds});workerOutput=clickImpulse=autoDistance=climbDistance=0;lastTime=t;lastSummit=state.runSummits;bestHeight=0;lastProgress=t;}
     if([2,12,24].includes(state.runSummits)&&!snapshots.some(x=>x.summits===state.runSummits))snapshots.push({summits:state.runSummits,seconds:t,state:structuredClone(state)});
-    if(state.runSummits>=target||t-lastProgress>1800){return {casinoPushPercent,casinoPushDistance,casinoMountainContribution:casinoPushPercent/Math.max(1,state.runSummits)*.01,averagePushPercent:spun?casinoPushPercent/spun:0,combinationCounts,noMatchCount,averageNoMatchReward:noMatchCount?noMatchTotal/noMatchCount:0,totalSpinsPerHour:(state.spinsEarned+(state.freeSpinsEarned||0))/Math.max(1,t)*3600,freeSpinsEarned:state.freeSpinsEarned||0,spinSamples,energySpinsEarned:state.spinsEarned,spinsPerHour:state.spinsEarned/Math.max(1,t)*3600,spinsStored:state.spins,energyReserve:state.spinEnergy,spun,averageSpinReward:spun?spinRewards/spun:0,holdsUsed,averageHeldReward:holdsUsed?heldRewards/holdsUsed:0,riskChoices,riskPaid,casinoRolls:state.casinoRolls,jackpots:state.jackpotWins,reelUptime:bonusTime/Math.max(1,t),earned:state.earned,averagePurchaseGap:purchases.length?t/purchases.length:0,mode,imperfect,seconds:t,finished:state.runSummits>=target,stalled:t-lastProgress>1800,favor:P.favorGain(state),goldenClaims:state.goldenClaims||0,relics:state.relics||[],firstFive:mountains.slice(0,5),mountains,events,longestPurchaseGap:Math.max(0,...purchases.map(x=>x.gap),t-lastPurchase),purchases:purchases.length,purchaseLog:purchases,snapshots,state};}
+    if(state.runSummits>=target||t-lastProgress>1800){return {dieSpins:state.dieSpins,casinoPushPercent,casinoPushDistance,casinoMountainContribution:casinoPushPercent/Math.max(1,state.runSummits)*.01,averagePushPercent:spun?casinoPushPercent/spun:0,combinationCounts,noMatchCount,averageNoMatchReward:noMatchCount?noMatchTotal/noMatchCount:0,totalSpinsPerHour:(state.spinsEarned+(state.freeSpinsEarned||0)+(state.dieSpins||0))/Math.max(1,t)*3600,freeSpinsEarned:state.freeSpinsEarned||0,spinSamples,energySpinsEarned:state.spinsEarned,spinsPerHour:state.spinsEarned/Math.max(1,t)*3600,spinsStored:state.spins,energyReserve:state.spinEnergy,spun,averageSpinReward:spun?spinRewards/spun:0,holdsUsed,averageHeldReward:holdsUsed?heldRewards/holdsUsed:0,riskChoices,riskPaid,casinoRolls:state.casinoRolls,jackpots:state.jackpotWins,reelUptime:bonusTime/Math.max(1,t),earned:state.earned,averagePurchaseGap:purchases.length?t/purchases.length:0,mode,imperfect,seconds:t,finished:state.runSummits>=target,stalled:t-lastProgress>1800,favor:P.favorGain(state),goldenClaims:state.goldenClaims||0,relics:state.relics||[],firstFive:mountains.slice(0,5),mountains,events,longestPurchaseGap:Math.max(0,...purchases.map(x=>x.gap),t-lastPurchase),purchases:purchases.length,purchaseLog:purchases,snapshots,state};}
   }
   return {mode,imperfect,finished:false,seconds:43200,firstFive:mountains.slice(0,5),events,state};
 }

@@ -18,8 +18,8 @@ export function unifyArcade(state,scene,settings){
  scene.compactNotifications=true;scene.arcadeFraming=true;const pushNote=document.createElement('div');pushNote.id='mountain-push-note';pushNote.hidden=true;document.querySelector('#game').append(pushNote);
  new ResizeObserver(()=>scene.resize()).observe(scene.canvas);scene.resize();
  return function render(time){
-  const next=[state.spins,Math.floor(state.spinEnergy),workerSpinEnergy(state).toFixed(2),clickSpinEnergy(state).toFixed(2),state.runSummits<3].join('|');
-  if(next!==key){key=next;spin.innerHTML=`<span class="eyebrow">AVAILABLE SPINS</span><strong>${format(state.spins)}</strong><small>${state.runSummits<3?'Energy unlocks on mountain 4':`+${format(clickSpinEnergy(state))} / push · +${format(workerSpinEnergy(state))} / sec`}</small>`;spin.title=state.spins.toLocaleString('en-US')+' spins';}
+  const next=[state.spins,Math.floor(state.spinEnergy),workerSpinEnergy(state).toFixed(2),clickSpinEnergy(state).toFixed(2)].join('|');
+  if(next!==key){key=next;spin.innerHTML=`<span class="eyebrow">AVAILABLE SPINS</span><strong>${format(state.spins)}</strong><small>+${format(clickSpinEnergy(state))} / push · +${format(workerSpinEnergy(state))} / sec</small>`;spin.title=state.spins.toLocaleString('en-US')+' spins';}
   const surge=scene.casinoSurge,age=surge?time-surge.time:10,visibleMountain=scene.presentationState(time).runSummits+1;
   pushNote.hidden=!(surge&&age>=0&&age<3&&surge.mountain===visibleMountain);if(!pushNote.hidden)pushNote.textContent=`DIVINE REWARD +${format(surge.percent)}% / ${format(surge.distance)} m`;
   if(!pushNote.hidden&&scene.canvas.clientWidth>=1100){const p=scene.point(scene.position);pushNote.style.left=Math.max(10,Math.min(scene.canvas.clientWidth-360,p.x/scene.w*scene.canvas.clientWidth-110))+'px';pushNote.style.top=Math.max(175,(p.y-95*scene.scale)/scene.h*scene.canvas.clientHeight)+'px';}else{pushNote.style.left='';pushNote.style.top='';}

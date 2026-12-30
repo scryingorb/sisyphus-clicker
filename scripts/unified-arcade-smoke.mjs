@@ -11,7 +11,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));await mkdir('test-results',
 function fixture(reduced=false,height=10){return {...newState(),spinClaims:spinMilestones().map(m=>m.id),runSummits:3,completedClimbs:'3',totalPushes:'0',spins:213,climbPushes:height,highWater:height,goldenCooldown:240,jackpotMeter:99,settings:{muted:true,volume:0,reducedMotion:reduced}};}
 let browser;const errors=[];
 try{
- browser=await chromium.launch({headless:true,channel:'chrome'});
+ browser=await chromium.launch({headless:true,...(process.env.PLAYWRIGHT_CHANNEL==='chromium'?{}:{channel:process.env.PLAYWRIGHT_CHANNEL||'chrome'})});
  for(const [width,height] of [[1920,1080],[1600,900],[1366,768],[1280,800],[390,844]]){
   const context=await browser.newContext({viewport:{width,height}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
   const seed=fixture(width===1280);seed.obols=10000;

@@ -55,7 +55,7 @@ export function applyCasinoPush(s,payout,fullMountainValue){
  // expressed against that spin's stable mountain value. Never triggered by input.
  const valid=Number.isFinite(payout)&&payout>0&&Number.isFinite(fullMountainValue)&&fullMountainValue>0;
  const requestedPercent=valid?Math.min(18,Math.max(.25,payout/fullMountainValue*100*CASINO_PUSH_REWARD_FACTOR)):0;
- const percent=s.isResetting||s.runSummits<3||s.casinoOffline?0:Math.min(100-from,requestedPercent);
+ const percent=s.isResetting||s.casinoOffline?0:Math.min(100-from,requestedPercent);
  const push={mountain:s.runSummits+1,from,to:from+percent,percent,distance:m.length*percent/100,requestedPercent};
  if(percent>0){s.climbPushes=push.to;settleClimbingHeight(s,from,m,false);}
  // Obol payout is already settled. Casino distance never earns height Obols a second time.

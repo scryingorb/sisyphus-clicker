@@ -10,9 +10,9 @@ test('legacy pending bonus is banked once, old holds cleared, and prestige needs
  const loaded=reload(s);assert.equal(loaded.obols,125);assert.equal(loaded.earned,125);assert.equal(loaded.riskDecision,null);assert.equal(loaded.holdTokens,0);assert.ok(loaded.held.every(x=>!x));
  const again=reload(loaded);assert.equal(again.obols,125);assert.equal(again.earned,125);assert.ok(prestige(again));assert.equal(again.obols,0);
 });
-test('continuous spins never offer choices or issue tokens; old selected holds cannot influence RNG',()=>{
+test('continuous spins never issue dice or legacy holds; old selected holds cannot influence RNG',()=>{
  const a=Object.assign(newState(),{runSummits:3}),b=structuredClone(a);a.holdTokens=2;a.held=[true,true,false,false,false];a.lastSymbols=Array(5).fill('flame');
- for(let i=0;i<30;i++){a.spins=b.spins=1;assert.deepEqual(spinEarned(a).symbols,spinEarned(b).symbols);assert.equal(a.riskDecision,null);assert.equal(a.holdTokens,0);}
+ for(let i=0;i<30;i++){a.spins=b.spins=1;assert.deepEqual(spinEarned(a).symbols,spinEarned(b).symbols);assert.equal(a.dice,0);assert.equal(a.riskDecision,null);assert.equal(a.holdTokens,0);}
  assert.ok(Math.abs(reelOdds().five-.003243408203125)<1e-10);
 });
 test('Golden Boulder automatically activates in active session, pauses correctly and does not refresh on reload',()=>{

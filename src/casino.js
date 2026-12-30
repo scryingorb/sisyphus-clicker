@@ -1,3 +1,4 @@
+import {diceState} from './tyche.js';
 import {baseWorkerPower} from './progression.js';
 import {loadSpinBatch} from './casino-batch.js';
 import {applyCasinoPush} from './simulation.js';
@@ -8,7 +9,7 @@ import { queueReveal, loadReveals } from './reel-presentation.js';
 export const SYMBOLS=['lightning','laurel','coin','boulder','hourglass','flame','lyre','trident'];
 export const SYMBOL_NAMES=['Zeus Lightning','Victory Laurel','Ghost Coin','Enduring Boulder','Hourglass','Golden Flame','Apollo Lyre','Poseidon Trident'];
 export const FATES=[{id:'ares',name:'Ares — Strength',effect:'×1.12 manual impulse and +12% push energy for 120s'}, {id:'hermes',name:'Hermes — Prosperity',effect:'×1.08 height earnings and +8% worker energy (capped) for 120s'}, {id:'athena',name:'Athena — Strategy',effect:'×1.1 reel bursts while a relic is equipped, for 120s'}];
-export function casinoDefaults(){return {spinClaims:[],freeSpinReserve:0,freeSpinsEarned:0,freeSpinNotice:"",spinBatch:null,spinEnergy:0,spins:0,spinClickCooldown:0,spinsEarned:0,activeSpins:0,holdTokens:0,held:Array(5).fill(false),lastSymbols:[],riskDecision:null,casinoSeed:311617,casinoRolls:0,casinoMountain:'',casinoMask:0,jackpotMeter:0,jackpotWins:0,fatePending:0,blessing:'',blessingRemaining:0,reelEffect:'',reelStrength:1,reelRemaining:0,casinoEvent:null,pendingReels:[],reelOverflow:{count:0,total:0}};}
+export function casinoDefaults(){return {...diceState(),spinClaims:[],freeSpinReserve:0,freeSpinsEarned:0,freeSpinNotice:"",spinBatch:null,spinEnergy:0,spins:0,spinClickCooldown:0,spinsEarned:0,activeSpins:0,holdTokens:0,held:Array(5).fill(false),lastSymbols:[],riskDecision:null,casinoSeed:311617,casinoRolls:0,casinoMountain:'',casinoMask:0,jackpotMeter:0,jackpotWins:0,fatePending:0,blessing:'',blessingRemaining:0,reelEffect:'',reelStrength:1,reelRemaining:0,casinoEvent:null,pendingReels:[],reelOverflow:{count:0,total:0}};}
 export function randomCasino(s){s.casinoSeed=(Math.imul(s.casinoSeed,1664525)+1013904223)>>>0;return s.casinoSeed/4294967296;}
 export const SYMBOL_WEIGHTS=Array(8).fill(.125),MEGA_ASSIST=.003;
 // Eight equally weighted symbols; a disclosed 0.3% earned-spin alignment keeps Mega attainable.
@@ -38,7 +39,7 @@ export function casinoFactor(s,kind){return casinoBonuses(s,kind).reduce((n,[,fa
 export function tickCasino(s,dt){s.reelRemaining=Math.max(0,(s.reelRemaining||0)-dt);s.blessingRemaining=Math.max(0,(s.blessingRemaining||0)-dt);}
 export function chooseFate(s,id){if(!s.fatePending||!FATES.some(x=>x.id===id)||s.blessingRemaining>0)return false;s.fatePending--;s.blessing=id;s.blessingRemaining=120;return true;}
 function award(s,amount){s.obols=Math.min(1e100,s.obols+amount);s.earned=Math.min(1e100,s.earned+amount);}
-export function resolveReel(s,symbols,base,summit=false,interactive=false){
+export function resolveReel(s,symbols,base,summit=false,interactive=false,checkpoint=false){
   const outcome=classifyRoll(symbols),equipped=id=>s.relics?.includes(id)&&s.activeRelics?.includes(id);
   const relic=outcome.matched.map(symbol=>({lightning:'zeus',coin:'toll',boulder:'atlas',hourglass:'chronos'}[symbol])).find(id=>id&&equipped(id))||(outcome.special&&equipped('zeus')?'zeus':'');
   const synergy=relic&&(outcome.count>1||outcome.special)?1.15:1;
@@ -60,7 +61,7 @@ export function resolveReel(s,symbols,base,summit=false,interactive=false){
   if(s.casinoBatchCollect&&s.spinBatch)s.spinBatch.jackpot+=jackpot;
   if(summit&&(s.runSummits+1)%5===0)s.fatePending=Math.min(Number.MAX_SAFE_INTEGER,s.fatePending+1);
   const mega=interactive&&symbols.length===5&&outcome.count===5;if(mega){s.reelEffect='earn';s.reelStrength=1.2;s.reelRemaining=20;effect='earn';duration=20;}
-  const event={mega,id:s.casinoRolls,symbols:[...symbols],summit,...outcome,combination:outcome.kind,relic:synergy>1?relic:'',total,jackpot,effect,duration,strength:effect?s.reelStrength:1,steps,unit:'Obols',kind:'reward'};
+  const event={mega,checkpoint,id:s.casinoRolls,symbols:[...symbols],summit,...outcome,combination:outcome.kind,relic:synergy>1?relic:'',total,jackpot,effect,duration,strength:effect?s.reelStrength:1,steps,unit:'Obols',kind:'reward'};
   s.casinoEvent=event;if(!s.casinoOffline&&!s.casinoBatchCollect)queueReveal(s,event);return event;
 }
 export function casinoCheckpoints(s,before,after,fullMountainValue){
@@ -72,12 +73,13 @@ export function casinoCheckpoints(s,before,after,fullMountainValue){
     s.casinoMask|=1<<i;
     const rolled=rollSymbols(s,mark===100);
     const symbols=s.casinoTestLuck==='poor'?['lightning','laurel','coin','boulder','hourglass']:s.casinoTestLuck==='good'?['coin','coin','coin','coin','coin']:rolled;
-    events.push(resolveReel(s,symbols,fullMountainValue*.002,mark===100));
+    events.push(resolveReel(s,symbols,fullMountainValue*.002,mark===100,false,true));
     if(!s.casinoOffline)earnSpinEnergy(s,mark===100?30:15);
   }
   return events;
 }
 export function loadCasino(s,data){
+  Object.assign(s,diceState(data));
   const number=(v,max)=>Number.isFinite(v)&&v>=0?Math.min(max,v):0;
   s.casinoSeed=Number.isInteger(data.casinoSeed)?data.casinoSeed>>>0:311617;
   for(const key of ['casinoRolls','jackpotWins','fatePending'])s[key]=Math.floor(number(data[key],Number.MAX_SAFE_INTEGER));
@@ -91,7 +93,7 @@ export function loadCasino(s,data){
   s.spinEnergy=number(data.spinEnergy,100);s.spins=Math.floor(number(data.spins,Number.MAX_SAFE_INTEGER));s.spinClickCooldown=number(data.spinClickCooldown,1);
   for(const key of ['spinsEarned','activeSpins'])s[key]=Math.floor(number(data[key],Number.MAX_SAFE_INTEGER));
   loadSpinBatch(s,data);
-  earnSpinEnergy(s,0,true);
+  earnSpinEnergy(s,0);
   s.holdTokens=0;s.held=Array(5).fill(false);
   s.lastSymbols=Array.isArray(data.lastSymbols)&&[3,5].includes(data.lastSymbols.length)&&data.lastSymbols.every(x=>SYMBOLS.includes(x))?[...data.lastSymbols]:[];
   // Removed choice: preserve an old pending bonus at its guaranteed BANK value once.
@@ -100,8 +102,8 @@ export function loadCasino(s,data){
 }
 
 // Energy is earned, never purchased. Existing checkpoint payouts are unchanged.
-export function earnSpinEnergy(s,amount,migrate=false){
- if((s.runSummits<3&&migrate!==true)||s.casinoDisabled||!Number.isFinite(amount)||amount<0)return;
+export function earnSpinEnergy(s,amount){
+ if(s.casinoDisabled||!Number.isFinite(amount)||amount<0)return;
  const energy=Math.min(Number.MAX_SAFE_INTEGER,s.spinEnergy+amount),earned=Math.floor(energy/100);
  s.spinEnergy=energy%100;s.spins=Math.min(Number.MAX_SAFE_INTEGER,s.spins+earned);
  s.spinsEarned=Math.min(Number.MAX_SAFE_INTEGER,(s.spinsEarned||0)+earned);
@@ -116,7 +118,7 @@ export function spinPush(s){earnSpinEnergy(s,clickSpinEnergy(s));}
 export const OFFLINE_SPIN_FACTOR=.25;
 export function spinProduction(s,dt){earnSpinEnergy(s,dt*workerSpinEnergy(s)*(s.casinoOffline?OFFLINE_SPIN_FACTOR:1));}
 export function spinEarned(s,batch=false){
- if(s.casinoDisabled||s.runSummits<3||s.spins<1||s.isResetting||(s.spinBatch&&!batch))return null;
+ if(s.casinoDisabled||s.casinoOffline||s.spins<1||s.isResetting||(s.spinBatch&&!batch))return null;
  const rewardScale=casinoRewardScale(s);if(!(rewardScale.base>0))return null;
  s.spins--;s.activeSpins++;
  const symbols=rollSymbols(s,false,true);

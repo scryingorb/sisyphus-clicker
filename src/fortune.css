@@ -1,0 +1,152 @@
+/* Tyche sits beside the reels on wide screens. On touch screens she has
+   her own row, so the mountain stays clickable while the die is waiting. */
+#tyche {
+  --ivory:#ffe4aa;
+  --aqua:#72ede7;
+  position:relative;
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr);
+  gap:6px 12px;
+  padding:14px 15px;
+  align-items:center;
+  background:linear-gradient(125deg,#282137f5,#0e1423f7 72%);
+  color:var(--ivory);
+  border:1px solid #89724e;
+  box-shadow:inset 0 1px #ffe3a218,0 6px 20px #06080e55;
+  border-radius:10px;
+  z-index:3;
+  font-family:'DM Sans',sans-serif;
+  font-size:12px;
+}
+#tyche[data-active=true] {
+  border-color:#ffcf72;
+  box-shadow:inset 0 0 24px #a0642622,0 0 19px #ffb43329;
+}
+.die-heading {display:flex;align-items:center;justify-content:space-between;gap:4px}
+#tyche h2 {
+  font:700 20px/1 'Barlow Condensed',sans-serif;
+  color:var(--ivory);letter-spacing:.8px;text-transform:uppercase;margin:0;
+}
+#die-stock {font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--aqua)}
+.die-art {
+  grid-row:1/3;
+  width:44px;height:44px;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  gap:3px;padding:6px;
+  border:2px solid #fcecbd;
+  border-radius:10px;
+  background:linear-gradient(135deg,#fff2c4,#e3a951);
+  transform:rotate(-12deg);
+  box-shadow:0 4px 0 #966328,0 7px 8px #0609119c,inset 1px 1px #fff8;
+}
+.die-art .pip {border-radius:50%;background:#211831;box-shadow:inset 0 1px 2px #0008}
+.die-path {display:flex;align-items:center;justify-content:space-between;gap:4px}
+.die-path b {
+  position:relative;flex:1;text-align:center;line-height:23px;color:#c8c0d9;
+  font-size:12px;border:1px solid #64526b;background:#0a101e;border-radius:4px;
+}
+.die-path .held {background:var(--ivory);color:#21182e;border-color:#ffffdf}
+.die-path .next {border-color:var(--aqua);color:var(--aqua)}
+#die-info {grid-column:1/-1;margin:3px 0;font:500 12px/16px 'DM Sans',sans-serif;color:#dfd6eb;text-align:center}
+#tyche[data-state=win] #die-info {color:var(--aqua)}
+#tyche[data-state=miss] #die-info {color:#ffbcac}
+.die-actions {grid-column:1/-1;display:grid;grid-template-columns:1fr 1.1fr;gap:7px}
+#tyche button {
+  border:1px solid #70d3c9;background:#17343c;color:#affff2;
+  min-height:40px;line-height:1.1;padding:5px 3px;border-radius:5px;
+  font:700 16px 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.3px;
+  touch-action:manipulation;
+}
+#tyche #die-roll {color:#241831;background:linear-gradient(#ffeda8,#e1a641);border-color:#ffe2a3}
+#tyche button:disabled {opacity:.48;box-shadow:none}
+#tyche button:hover:enabled {filter:brightness(1.15)}
+#tyche button:active:enabled {transform:translateY(2px)}
+.unified-arcade #push {touch-action:none;user-select:none;-webkit-touch-callout:none;cursor:pointer}
+.unified-arcade #casino-cabinet #spin-ready:enabled {box-shadow:0 0 13px #ffc85448;cursor:pointer}
+.unified-arcade #casino-cabinet #spin-ready:disabled {background:#28273b;color:#c8c3da;border-color:#5d536d}
+.unified-arcade #casino-cabinet #spin-energy progress {accent-color:#55e6f2}
+.unified-arcade #casino-cabinet #jackpot-meter {accent-color:#ffcb6a}
+.unified-arcade #casino-cabinet #casino-status summary {cursor:pointer}
+.unified-arcade #casino-cabinet #casino-status summary:before {content:'▸';color:#ffd166}
+.unified-arcade #casino-cabinet #casino-status[open] summary:before {content:'▾'}
+.unified-arcade #casino-cabinet .reel-slot.matched .reel-label {color:#fff2bc;background:#604222}
+.unified-arcade #casino-cabinet .reel-slot.matched .reel-window {box-shadow:inset 0 0 20px #ffcb39}
+.unified-arcade #casino-cabinet .reel-slot.matched {border-color:#fff2aa}
+.unified-arcade #casino-cabinet #divine-reels[data-phase=idle] #reel-calculation {
+  display:flex;align-items:center;gap:10px;color:#e5dcea;line-height:1.35;
+}
+#reel-calculation .guide-action {color:#7fe9e5;font-weight:700}
+.unified-arcade #casino-cabinet #casino-push-impact:not(:empty) {color:#8bf1e6;font-size:12px}
+.unified-arcade #casino-cabinet #divine-reels[data-phase=spinning] #reel-result {font-size:16px}
+.unified-arcade #casino-cabinet #free-spin-notice:not(:empty) {top:3px;pointer-events:none;text-align:center}
+.unified-arcade .buy-button:enabled {border-color:#e1b864;background:linear-gradient(110deg,#513821,#342735)}
+.unified-arcade .buy-button:enabled:hover {background:#62462c}
+.unified-arcade button:focus-visible,.unified-arcade summary:focus-visible {outline:2px solid #77f4ed;outline-offset:2px}
+@media(min-width:1100px) {
+  #tyche {position:absolute;left:26px;bottom:222px;width:clamp(230px,21vw,350px)}
+  .unified-arcade #game footer {width:clamp(230px,21vw,350px)}
+  .unified-arcade #casino-cabinet #spin-energy {justify-content:stretch}
+  .unified-arcade #casino-cabinet #spin-energy progress {flex:1}
+  .unified-arcade #casino-cabinet #spin-energy small,.unified-arcade .casino-timing-hint,
+  .unified-arcade #casino-rules>summary {font-size:11px}
+  .unified-arcade #casino-cabinet #reel-calculation {font-size:12px}
+  .unified-arcade #casino-cabinet #casino-reward {min-height:94px}
+  .unified-arcade #casino-cabinet #divine-reels[data-phase=idle] #reel-result {font-size:16px}
+  .unified-arcade #casino-cabinet>.casino-timing-hint {white-space:nowrap}
+}
+@media(min-width:1100px) and (max-height:820px) {
+  #tyche {bottom:206px;padding:10px;gap:4px 9px}
+  #tyche h2 {font-size:17px}
+  #tyche button {font-size:14px;min-height:36px}
+  #die-info {font-size:11px}
+  .unified-arcade #casino-cabinet #divine-reels {gap:5px}
+}
+@media(min-width:1100px) and (max-height:715px) {
+  #tyche {bottom:150px;gap:3px;padding:8px}
+  #tyche button {min-height:32px}
+  #tyche .die-path b {line-height:18px}
+  .unified-arcade #game footer {bottom:12px}
+  .unified-arcade #game .controls {gap:8px}
+  .unified-arcade #game #push {height:46px;font-size:25px}
+  .unified-arcade .defiance-block {min-height:52px}
+  .unified-arcade #casino-cabinet {height:342px;bottom:12px;gap:4px}
+  .unified-arcade #casino-cabinet>h2 {height:32px;top:-26px;font-size:15px}
+  .unified-arcade #casino-cabinet .reel-window {height:70px}
+  .unified-arcade #casino-cabinet .reel-strip {margin-top:-13px}
+  .unified-arcade #casino-cabinet .reel-label {min-height:16px}
+  .unified-arcade #casino-cabinet .reel-stop {min-height:24px}
+  .unified-arcade #casino-cabinet #casino-reward {min-height:79px}
+}
+@media(max-width:1099px) {
+  body.unified-arcade {grid-template-rows:auto 310px auto auto 450px;border-radius:0;background:#0c1120}
+  body.unified-arcade.shop-folded {grid-template-rows:auto 310px auto auto 32px}
+  .unified-arcade #game {height:310px}
+  #tyche {grid-column:1;grid-row:3;gap:3px 10px;padding:10px 12px}
+  #tyche .die-actions {margin-top:2px}
+  .unified-arcade #casino-cabinet {grid-row:4;min-height:485px}
+  .unified-arcade #progression {grid-row:5}
+  .unified-arcade #casino-cabinet .reel-label {line-height:13px;min-height:32px;overflow-wrap:anywhere}
+  .unified-arcade #casino-cabinet #spin-energy strong {font-size:18px}
+  .unified-arcade #casino-cabinet>h2 {font-size:19px}
+  .unified-arcade #casino-cabinet .reel-stop {letter-spacing:0;padding:3px 0}
+  .unified-arcade #casino-cabinet #reel-result {font-size:20px}
+  .unified-arcade #casino-cabinet #reel-title {font-size:17px}
+  .unified-arcade #casino-cabinet #casino-reward {min-height:125px}
+  .unified-arcade #casino-cabinet #casino-push-impact {grid-row:4}
+  .unified-arcade #casino-cabinet #reel-symbols {gap:3px}
+}
+@media(min-width:650px) and (max-width:1099px) {
+  #tyche {grid-template-columns:48px minmax(200px,1fr) 1fr}
+  #die-info,.die-actions {grid-column:3}
+  #die-info {grid-row:1}
+  .die-actions {grid-row:2}
+}
+@media(max-width:380px) {
+  #arcade-top .ascent-stat h1 {font-size:16px}
+  .unified-arcade #arcade-top {gap:5px}
+  .unified-arcade #casino-cabinet {padding:7px}
+  .unified-arcade #casino-cabinet>h2 {font-size:16px}
+  .unified-arcade #game .controls {grid-template-columns:100px 1fr}
+  .unified-arcade #game #push {font-size:21px}
+  #tyche button {font-size:14px}
+}

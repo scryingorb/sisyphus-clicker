@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const report=JSON.parse(readFileSync(process.argv[3]||'test-results/mountains-after.json','utf8'));
 const {relaxed,burst,automation,imperfect,second}=report;
 for(const run of [relaxed,burst,automation,imperfect,second]){assert.ok(run.finished&&!run.stalled);assert.ok(run.longestPurchaseGap<=300);}
-for(const [i,min,max] of [[0,60,120],[1,60,180],[2,120,180]])assert.ok(relaxed.firstFive[i].seconds>=min&&relaxed.firstFive[i].seconds<=max);
+for(const [i,min,max] of [[0,45,65],[1,20,40],[2,45,80]])assert.ok(relaxed.firstFive[i].seconds>=min&&relaxed.firstFive[i].seconds<=max);
 assert.equal(relaxed.events.find(x=>x.event==='first upgrade').seconds,15);
 assert.ok(relaxed.events.find(x=>x.event==='first worker').seconds<=45);
 assert.ok(relaxed.seconds>=7200&&relaxed.seconds<=14400);

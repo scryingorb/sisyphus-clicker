@@ -1,3 +1,5 @@
+import {bindPushInput} from './push-input.js';
+import {createDiceUI} from './tyche-ui.js';
 import {unifyArcade} from './arcade-layout.js';
 import { createCasinoUI } from './casino-ui.js';
 import { comboRows, comboSource, liveComboHTML } from './combo-ui.js';
@@ -7,6 +9,7 @@ import './style.css';
 import './mythic-arcade.css';
 import './unified-arcade.css';
 import './reference-arcade.css';
+import './fortune.css';
 import { loadState, saveState, PUSHES_PER_CLIMB } from './state.js';
 import { GameScene } from './scene.js';
 import { GameSession } from './session.js';
@@ -23,6 +26,13 @@ const $ = selector => document.querySelector(selector);
 let storage;
 try { storage = window.localStorage; } catch { /* Play is available without storage. */ }
 const state = loadState(storage);
+// Production runs get fresh, independent sequences. The simulation and fixtures
+// keep reproducible seeds. Never reroll a saved sequence on resume or prestige.
+function seedNewGame() {
+  const [reels, dice, golden] = crypto.getRandomValues(new Uint32Array(3));
+  Object.assign(state, {casinoSeed:reels, dieSeed:dice, goldenSeed:golden || GOLDEN.seed});
+}
+if (!state.lastSeen && !state.totalPushes && !state.completedClimbs && !state.casinoRolls && !state.dice) seedNewGame();
 let offlineSummary = settleAndSave(state, storage);
 const session = new GameSession(state);
 const settings = { muted: false, volume: .35, sfxVolume: .8, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };
@@ -107,6 +117,7 @@ const historyPanel=document.createElement('details');historyPanel.id='recent-com
 function renderHistory(){if(historyVersion===comboHistory.version)return;historyVersion=comboHistory.version;historyPanel.querySelector('div').innerHTML=comboHistory.items.length?comboHistory.items.map(item=>`<article><h3>${item.eventType}${item.repeats>1?' ? '+item.repeats+' similar events':''}</h3><strong>${format(item.total)} ${item.unit}</strong>${comboRows(item)}</article>`).join(''):'<p>Significant combos appear here during this session.</p>';}
 const casinoView=createCasinoUI(state,settings,audio,persist,(event,settled=false)=>{if(settled){scene.deferCasinoPush(event.push);return;}if(scene.revealCasinoPush(session.time)){$('#obols').dataset.pulseUntil=String(session.time+1);audio.cue(event.count>=4?'major':'power');}const snapshot=structuredClone(event);if(event.jackpot){snapshot.steps.push({label:'Olympus Jackpot',operation:'add',value:event.jackpot,result:event.total+event.jackpot});snapshot.total+=event.jackpot;}comboHistory.record(snapshot,event.mega?'Olympus Mega Jackpot':event.jackpot?'Olympus Jackpot':'Divine Reels');if(event.count>=2||event.jackpot){scene.celebrate(event.jackpot||event.mega?'jackpot':'combo',undefined,session.time);scene.comboUntil=session.time+.55;}if(event.jackpot||event.mega)audio.cue(event.mega?'mega':'jackpot');});
 const renderArcade=unifyArcade(state,scene,settings);
+const diceView=createDiceUI(session,settings,audio,persist,scene);
 $('#game').append($('#notification'));
 function persist() {
   state.settings={...settings};
@@ -149,6 +160,7 @@ function updateHUD(shop=true) {
   else $('#status').textContent = state.completedClimbs > 0n ? 'And still, we begin again.' : 'A little higher. Again.';
 }
 function pause(reason = 'Take a breath. The mountain can wait.') {
+  pushInput.release();
   if (!session.paused) persist();
   session.pause(); audio.update(0, true); lastFrame = null; persist(); updateHUD();
   $('#pause-title').textContent = started ? 'The ascent is paused.' : 'The eternal ascent';
@@ -187,13 +199,13 @@ function push() {
   $('.defiance-block').dataset.pulseUntil=String(session.time+.35);
   $('#push').classList.add('pressed'); clearTimeout(pressTimer);
   pressTimer = setTimeout(() => $('#push').classList.remove('pressed'), 110);
-  updateHUD(); persist();
-  if(!boosted&&state.boost>0)emitFeedback({kind:'defiance',title:'Defiance awakened',detail:`x${BALANCE.defianceMultiplier+.25*state.divine[3]} workforce power for ${BALANCE.defianceDuration} seconds.`});
+  updateHUD(false); persist();
+  if(!boosted&&state.boost>0)emitFeedback({kind:'defiance',title:'Defiance! You earned a die',detail:`Bank 1 spin or roll for up to 12. Pushes earn 50% more energy for ${BALANCE.defianceDuration}s.`});
 }
 $('#game').addEventListener('pointerdown', event => {
   if (event.button === 0 && !event.target.closest('button, a, input, dialog, label')) push();
 });
-$('#push').addEventListener('click', push);
+const pushInput = bindPushInput(session, push);
 $('#resume').addEventListener('click', resume);
 $('#pause').addEventListener('click', () => pause());
 $('.wordmark').addEventListener('click', event => { event.preventDefault(); pause(); });
@@ -220,7 +232,7 @@ $('#fullscreen').addEventListener('click', fullscreen);
 $('#restart').addEventListener('click', () => { $('#settings-dialog').close(); $('#restart-dialog').showModal(); });
 $('#restart-cancel').addEventListener('click', () => { $('#restart-dialog').close(); $('#settings-dialog').showModal(); });
 $('#restart-confirm').addEventListener('click', () => {
-  feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();session.restart(); scene.finishReset(); started = false; $('#restart-dialog').close(); persist(); updateHUD(); pause();
+  feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();session.restart();seedNewGame();diceView.reset(); scene.finishReset(); started = false; $('#restart-dialog').close(); persist(); updateHUD(); pause();
 });
 $('#export').addEventListener('click', async () => {
   try {
@@ -251,7 +263,7 @@ $('#import-file').addEventListener('change', async event => {
 $('#import-cancel').addEventListener('click', () => { pendingImport = null; $('#import-dialog').close(); $('#settings-dialog').showModal(); });
 $('#import-confirm').addEventListener('click', () => {
   feedback.clear();chain.clear();casinoView?.sync();scene.clearFeedback();
-  Object.assign(state,pendingImport); state.lastSeen=Date.now(); pendingImport = null;
+  Object.assign(state,pendingImport); diceView.reset(); state.lastSeen=Date.now(); pendingImport = null;
   if(state.settings) Object.assign(settings,state.settings);
   $('#mute').checked=settings.muted; $('#volume').value=settings.volume*100;$('#sfx-volume').value=settings.sfxVolume*100; $('#reduced-motion').checked=settings.reducedMotion; scene.reduced=settings.reducedMotion;
   session.resetElapsed = state.isResetting ? 0 : null; scene.finishReset(); started = true;
@@ -262,13 +274,12 @@ for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListene
   if (dialog.id !== 'pause-dialog') { dialog.close(); pause(); }
 });
 window.addEventListener('keydown', event => {
-  const formControl = event.target.closest('input, button, select, a');
   if (event.code === 'Escape' && !document.querySelector('dialog[open]')) { event.preventDefault(); pause(); }
   if (event.code === 'KeyP' && !event.target.closest('input, select') && !event.repeat && !$('#settings-dialog').open && !$('#restart-dialog').open && !$('#import-dialog').open && !$('#prestige-dialog').open) {
     event.preventDefault(); session.paused ? resume() : pause();
   }
   if (event.code === 'F11') { event.preventDefault(); if (!event.repeat) fullscreen(); }
-  if (event.code === 'Space' && !formControl && !document.querySelector('dialog[open]')) { event.preventDefault(); if (!event.repeat) push(); }
+
 });
 window.addEventListener('blur', () => pause('Window inactive. Resume when you are ready.'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause('The window was hidden. Your progress is safe.'); });
@@ -300,6 +311,8 @@ function frame(time) {
   displayedObols=approachNumber(displayedObols,state.obols,delta,settings.reducedMotion||session.paused);
   for(const node of document.querySelectorAll('[data-pulse-until]'))if(Number(node.dataset.pulseUntil)<=session.time)delete node.dataset.pulseUntil;
   if(boosted&&state.boost===0){persist();emitFeedback({kind:'expired',title:'Defiance rests',detail:'Your workforce returns to its steady pace. Recovery continues.'});}
+  pushInput.tick(session.time,session.paused||state.isResetting);
+  diceView.draw();
   feedback.tick(delta,session.paused);renderFeedback();renderHistory();renderChain();if(casinoView.render(session.time,session.paused)){chainPanel.hidden=true;}
   if(!document.hidden){scene.draw(session.time * 1000, session.resetElapsed);renderArcade(session.time);}
   audio.update(state.isResetting?0:state.boulderVelocity, session.paused);

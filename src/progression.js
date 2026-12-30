@@ -3,7 +3,7 @@ import { casinoDefaults, casinoFactor, casinoBonuses, clickSpinEnergy, workerSpi
 import { GOLDEN, goldenDefaults } from './golden.js';
 import { relicDefaults, atlasMultiplier, shadeMultiplier, chronosMultiplier, sparkClickMultiplier, sparkWorkerMultiplier } from './relics.js';
 // All economic tuning lives here. Height remains normalized to 0..100 for the renderer.
-export const BALANCE = { heightObols: .65, summitObols: 24, offlineCap: 28800, clickInterval: .125, defianceClicks: 12, defianceDuration: 12, defianceCooldown: 60, defianceMultiplier: 2.5, manualImpulse: 4.8, manualWithWorkers: .2, prestigeAt: 28, prestigeFavor: 8, lengthGrowth: 1.15, resistanceGrowth: .10, maxOwned: 1000, maxValue: 1e100 };
+export const BALANCE = { heightObols: .65, summitObols: 24, offlineCap: 28800, clickInterval: .125, defianceClicks: 12, defianceDuration: 12, defianceCooldown: 60, defianceMultiplier: 2.5, manualImpulse: 4.8, prestigeAt: 28, prestigeFavor: 8, lengthGrowth: 1.15, resistanceGrowth: .10, maxOwned: 1000, maxValue: 1e100 };
 export const WORKERS = [
   { name: 'Restless Shades', description: 'Forgotten hands pull an unbreakable rope.', cost: 55, power: 1.4, growth: 1.13, unlock: 0 },
   { name: 'Condemned Laborers', description: 'Shared punishment becomes shared purpose.', cost: 900, power: 8, growth: 1.145, unlock: 4 },
@@ -40,7 +40,7 @@ function purchaseArray(s,kind) { return kind==='worker'?s.workers:kind==='tier'?
 // Preview and buying share quote(), purchaseArray() and production(). No cached bonuses.
 export function purchasePreview(s,kind,i,q=1) {
   const offer=quote(s,kind,i,q);
-  const next={...s,reelRemaining:0,blessingRemaining:0,workers:[...s.workers],upgrades:[...s.upgrades],tierUpgrades:[...s.tierUpgrades]};
+  const next={...s,workers:[...s.workers],upgrades:[...s.upgrades],tierUpgrades:[...s.tierUpgrades]};
   if(offer.count) purchaseArray(next,kind)[i]+=offer.count;
   return {...offer, gain:production(next)-production(s), speedGain:autoSpeed(next)-autoSpeed(s),
     beforeClickEnergy:clickSpinEnergy(s),afterClickEnergy:clickSpinEnergy({...next,blessing:s.blessing,blessingRemaining:s.blessingRemaining}),beforeWorkerEnergy:workerSpinEnergy(s),afterWorkerEnergy:workerSpinEnergy({...next,blessing:s.blessing,blessingRemaining:s.blessingRemaining}),
@@ -91,7 +91,9 @@ export function mountain(s) {
   const challenge=n<7?'Steady ascent':['Short ascent','Steady ascent','Major challenge'][(n-7)%3];
   const length=n<5?OPENING_DISTANCES[n]:Math.min(1e90,7500*(1+.28*beyond+.035*beyond*beyond)*1.12**Math.min(beyond,1000)*pace);
   const gravity=1+(base.gravity-1)*penalty, terrain=1+(base.resistance-1)*penalty;
-  return {...base,environment,length,gravity,challenge,pace,resistance:terrain*(1+.05*n*n+.18*beyond*beyond),cycle:Math.floor(n/5)+1,
+  // Keep the optional post-prestige stretch moving as worker prices compound.
+  const relief=1-Math.min(.20, Math.max(0,n-BALANCE.prestigeAt+1)*.02);
+  return {...base,environment,length,gravity,challenge,pace,resistance:terrain*(1+.05*n*n+.18*beyond*beyond)*relief,cycle:Math.floor(n/5)+1,
     effect:environment===0?'Firm stone. Workers hold the load; clicks add momentum.':`${base.name}: ${Math.round((gravity-1)*10000)/100}% extra gravity, ${Math.round((terrain-1)*10000)/100}% terrain resistance. ${n<12?'Environmental penalties grow gently through mountain 13.':'Full environmental strength.'}`};
 }
 export function heightRate(s) { const n=s.runSummits;return n<5?[105,180,300,500,800][n]/mountain(s).length:Math.min(BALANCE.heightObols,.2+.05*(n-4))*(1+.08*Math.max(0,n-27)); }
@@ -102,7 +104,7 @@ export function workerPower(s,i) { return baseWorkerPower(s,i)*(i===0?shadeMulti
 export function workforceMultiplier(s) { return Math.max(s.boost>0?BALANCE.defianceMultiplier+.25*s.divine[3]:1,s.goldenBoost>0?GOLDEN.workerMultiplier*sparkWorkerMultiplier(s):1)*chronosMultiplier(s)*casinoFactor(s,'worker'); }
 export function production(s) { return WORKERS.reduce((v,_,i)=>v+workerPower(s,i),0)*workforceMultiplier(s); }
 export function earningMultiplier(s) { return (1+.2*s.divine[2])*casinoFactor(s,'earn'); }
-export function manualBase(s) { return BALANCE.manualImpulse*(1+.25*s.upgrades[0])*(1+.2*s.divine[0])*(s.workers.some(Boolean)?BALANCE.manualWithWorkers:1); }
+export function manualBase(s) { return BALANCE.manualImpulse*(1+.25*s.upgrades[0])*(1+.2*s.divine[0]); }
 export function atlasImpulse(s) { return atlasMultiplier(s)>1?autoSpeed(s)*mountain(s).length/100*.04:0; }
 export function manualPower(s) { return (manualBase(s)+atlasImpulse(s))*(s.goldenBoost>0?GOLDEN.clickMultiplier:1)*sparkClickMultiplier(s)*atlasMultiplier(s)*casinoFactor(s,'click'); }
 // Presentation takes one immutable snapshot of the same authoritative modifiers.

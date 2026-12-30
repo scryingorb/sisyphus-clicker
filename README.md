@@ -2,13 +2,21 @@
 
 Pixel-art boulder-pushing game with persistent progression and a Windows desktop edition built with JavaScript and Electron.
 
+## Fortune’s Ascent
+
+Hold **PUSH** or **Space** to climb. Tap faster for extra momentum. Your first 12 pushes earn Tyche’s die. Bank it for a spin or roll 3+ for two. Keep those two or try 4+ for four, then 5+ for twelve. A miss costs only that die. There is no countdown on the decision.
+
+The reels work from the first slope. Worker purchases keep your full push strength. Starting on mountain 4, automatic checkpoint rewards appear as receipts while the reels stay available. See [gameplay audit, odds and pacing](docs/fortunes-ascent.md).
+
+Run `npm run build:portable-web` after installing dependencies for a single offline `release/Sisyphus-Clicker.html` file. The browser and Windows release links below point to published builds and may differ from this source.
+
 ## Overview
 
-An atmospheric pixel-art game about an endless task. Push a giant boulder up a moonlit mountain, reach the summit, watch the stone return, and begin again. Earn Obols, recruit four worker tiers, and unlock the five-reel Olympus Casino. Spin winnings grant Divine Push ascent rewards, while upgrades, relics and optional prestige support the climb.
+An atmospheric pixel-art game about an endless task. Push a giant boulder up a moonlit mountain, reach the summit, watch the stone return, and begin again. Earn Obols, recruit four worker tiers, and play the five-reel Olympus Casino. Spin winnings grant Divine Push ascent rewards, while upgrades, relics and optional prestige support the climb.
 
 ## Features
 
-- Push the boulder with mouse, keyboard, or the on-screen control.
+- Tap the slope or hold PUSH or Space. Bank or roll Tyche’s die whenever Defiance activates.
 - Earn Obols, hire workers, purchase upgrades, and equip divine relics.
 - Play five-reel Olympus Casino with individual STOP controls, SPIN x1 and ten rapid actual outcomes with SPIN x10.
 - Store unlimited earned spins; accepted pushes, workers, achievements and milestones supply Spin Energy or free spins.
@@ -24,9 +32,9 @@ An atmospheric pixel-art game about an endless task. Push a giant boulder up a m
 
 ## Screenshots
 
-![Sisyphus Clicker current source UI preview](docs/screenshots/main-interface.png)
+![Sisyphus Clicker 1.3.0 UI preview](docs/screenshots/main-interface.png)
 
-Actual running game captured at 1920 x 1080, with dialogs closed. Captured in Chrome using the bundled layout, fonts, artwork and canvas renderer.
+Previous release captured at 1920 x 1080, with dialogs closed. Captured in Chrome using the bundled layout, fonts, artwork and canvas renderer.
 
 ## Technologies
 
@@ -34,7 +42,7 @@ JavaScript, Canvas, Vite, Electron, electron-builder, browser local storage, and
 
 ## Getting Started
 
-Play [in your browser](https://scryingorb.github.io/sisyphus-clicker/) or download the [Windows x64 version 1.3.0 release](https://github.com/scryingorb/sisyphus-clicker/releases/tag/v1.3.0). This release includes the Olympus Casino, full-screen arcade interface and reveal-timed Divine Push rewards.
+Play the [published browser build](https://scryingorb.github.io/sisyphus-clicker/) or download the [Windows x64 version 1.3.0 release](https://github.com/scryingorb/sisyphus-clicker/releases/tag/v1.3.0). This release includes the Olympus Casino, full-screen arcade interface and reveal-timed Divine Push rewards.
 
 Windows 10/11, x64. No Node.js, VS Code, terminal, server or internet connection is needed to play.
 
@@ -82,11 +90,11 @@ GitHub Pages uses `.github/workflows/pages.yml` to build and deploy `dist` on pu
 
 ## Usage
 
-Choose **Begin ascent**, then click the hill, press **PUSH**, or press **Space**. Pushes add momentum and charge Defiance. Inputs are limited to eight accepted pushes per second. Gravity, drag and signed velocity still communicate the stone's weight; falls only cost height.
+Choose **Begin ascent**, then click the hill, or press and hold **PUSH** or **Space**. Pushes add momentum and charge Defiance. Inputs are limited to eight accepted pushes per second. Gravity, drag and signed velocity still communicate the stone's weight; falls only cost height.
 
 The collapsible right-hand shop contains workers, ordinary upgrades, the collection and the Gods tab. On narrow screens it moves below the climb. Earn Obols for each new highest metre on the current mountain and receive a summit bonus. Repeated falls and recrossing paid height do not earn more currency. The HUD displays recent Obol earnings per second.
 
-- **Olympus Casino:** unlocks on mountain 4. Accepted pushes and workers generate Spin Energy; 100 energy earns a stored spin. Workers generate offline energy at 25% of the live rate, for up to eight hours. Achievements and purchase milestones also grant free spins. Use SPIN x1 or SPIN x10 (up to your available stock); STOP controls reveal timing, not odds. Pairs through five-of-a-kind pay mountain-scaled rewards, with a guaranteed jackpot meter and five-of-a-kind Mega results.
+- **Olympus Casino:** opens on mountain 1. Automatic checkpoint rolls start on mountain 4. Accepted pushes and workers generate Spin Energy; 100 energy earns a stored spin. Workers generate offline energy at 25% of the live rate, for up to eight hours. Achievements and purchase milestones also grant free spins. Use SPIN ×1 or RAPID (2–10 spins, limited by your stock); STOP controls reveal timing, not odds. Pairs through five-of-a-kind pay mountain-scaled rewards, with a guaranteed jackpot meter and five-of-a-kind Mega results.
 - **Divine Push:** every earned spin, including no-match results, awards at least 0.25% ascent. Larger Obol winnings, including jackpot and relic bonuses, increase the reward up to 18% per spin or the remaining climb. The boulder advances after the result appears. x10 retains all individual outcomes; saved payouts never duplicate on reload. Checkpoint bonus rolls do not recursively award ascent.
 - **Relics and events:** equip divine relics for conditional bonuses and readable combo chains. Automatic Golden Boulder events grant temporary boosts; earned Fates' Choice tokens let you choose a blessing.
 - **Workers:** Restless Shades, Condemned Laborers, Bronze Automatons and Engines of Hephaestus. New runs unlock at 0, 4, 10 and 17 run summits. Buy 1, 10 or Max; each copy raises the next price. Every tier doubles its output at 10, 25, 50 and 100 owned. Workers support the weight and pull toward a bounded uphill speed, so automation needs no clicks to remain productive.
@@ -94,7 +102,7 @@ The collapsible right-hand shop contains workers, ordinary upgrades, the collect
 - **Mountains:** five repeating environments with distinct scenery, materials, resistance and gravity. Short relief ascents and longer challenge mountains vary the pace. A summit return starts the next mountain and preserves purchases. The goal panel previews rewards, unlocks and the next environment. Casino payouts scale to the current mountain and permanent production; temporary boosts do not inflate their pricing.
 - **Defy the Gods:** after 28 run summits, optionally reset the ordinary economy for `floor(8 * (run summits / 28)^1.5)` Divine Favor. Tier training resets too; equipment and cross-tier factors derive from current ownership. A confirmation lists every reset and preserved category. The first 8 Favor can buy +40% workforce and +20% earnings. Previously eligible saves retain their earned 15-summit threshold for that run. An immediate second reset awards nothing.
 - **Visible workforce:** at most four representatives reuse the original transparent shop portraits. Slope-mounted terraces, ropes and hauling equipment evolve at 10 and 25 owned, matching the production milestones. Gear animation uses the session clock and freezes with pause or reduced motion. Rendering never modifies gameplay state.
-- **Defiance:** 12 accepted pushes trigger 12 seconds at 2.5x workforce output (plus permanent bonuses). The 60-second cooldown begins at activation, so recovery lasts 48 seconds after the boost. Charge never decays. Pushes during recovery still add momentum but cannot charge or extend the boost. With workers, individual impulses are 20% of their manual-only strength, keeping bursts helpful while purchases drive most progress.
+- **Defiance:** 12 accepted pushes trigger 12 seconds at 2.5x workforce output (plus permanent bonuses). The 60-second cooldown begins at activation, so recovery lasts 48 seconds after the boost. Charge never decays. Pushes during recovery still add momentum but cannot charge or extend the boost. Activating Defiance also earns a die and grants 50% more push energy while active. Hiring workers preserves manual impulse.
 - **Collection:** six purely visual boulders/outfits, four replayable story discoveries and lifetime achievements. Requirements remain visible while locked.
 - **P / Esc:** pause. Focus loss, minimization and system sleep also pause the live simulation. Resume settles the time away; workers can complete mountains while away for up to 8 hours. A single summary reports time, earnings, summits and unlocks. No automatic purchases or prestige.
 - **Settings:** mute, volume, reduced motion, save import/export and confirmed full reset. F11 toggles fullscreen.
@@ -123,7 +131,7 @@ Desktop tests require a local Windows build. They use separate temporary profile
 
 The focused tests cover acceleration, multi-click braking, normal/slow/fast clicking, bottom/summit limits, 30/60/120/144 FPS, capped stalls, position-based rotation and character alignment, pause/resume, summit pause and recovery, resets, save compatibility and exact counters. Desktop automation checks offline loading, input, minimize/focus pause, settings, save transfer/relaunch, restart confirmation, fullscreen and 800 × 620 layout.
 
-The release source passes 125 automated tests and the production build. The unified arcade browser suite covers five viewport sizes, STOP, ten rapid outcomes, payout-linked Divine Push, reveal timing, shop interactions, reduced motion and summit transitions. The Windows release workflow builds and tests the packaged game and portable launcher before publishing. Installation through the setup wizard and manual audio listening are not automated.
+The current source includes 134 tests. The published 1.3.0 release had 125. The unified arcade browser suite covers five viewport sizes, STOP, ten rapid outcomes, payout-linked Divine Push, reveal timing, shop interactions, reduced motion and summit transitions. The Windows release workflow builds and tests the packaged game and portable launcher before publishing. Installation through the setup wizard and manual audio listening are not automated.
 
 ## Physics tuning and architecture
 
@@ -146,6 +154,7 @@ The release source passes 125 automated tests and the production build. The unif
 - `src/simulation.js`: shared live/offline movement, reward accounting and persistent settlement.
 - `src/progression-ui.js`: ledger, collection and prestige confirmation.
 - `src/casino.js`, `src/casino-batch.js`, `src/casino-rewards.js`: earned spins, bounded batch settlement and mountain-scaled payouts.
+- `src/tyche.js`, `src/tyche-ui.js`, `src/push-input.js` handle the die, its saved prize and hold input.
 - `src/casino-ui.js`, `src/casino-impact-presentation.js`: reel reveals and deferred visual ascent without duplicate payment.
 - `src/arcade-layout.js`, `src/reference-arcade.css`: full-screen overlay composition and responsive controls.
 - `src/main.js`: input, HUD, pause/settings dialogs and save transfer.
@@ -165,7 +174,7 @@ Electron uses a sandboxed renderer, context isolation and no renderer Node integ
 
 Prestige is optional after **28 completed climbs in the current run**, with 8 Favor at the threshold. Ordinary summits advance the mountain and keep purchases; they do not prestige. The Gods tab shows the remaining climb requirement and requires explicit confirmation. An old save with already-earned 15-climb eligibility retains it for its current run only.
 
-Offline earnings remain capped at **8 hours**. Historical workforce-only pacing measurements are in [the balance report](docs/balance.md); they do not predict casino-first play. [Casino progression notes](docs/casino-first.md) document the current energy, reward and Divine Push rules. Simulations are estimates, not human playtests.
+Offline earnings remain capped at **8 hours**. Historical workforce-only pacing measurements are in [the balance report](docs/balance.md); they do not predict casino-first play. [Casino progression notes](docs/casino-first.md) describe the earlier build. [Fortune’s Ascent](docs/fortunes-ascent.md) covers the current rules. Simulations are estimates, not human playtests.
 
 Run `npm.cmd test`, `npm.cmd run build`, and `node scripts/unified-arcade-smoke.mjs`. Browser validation uses installed Chrome with isolated profiles at 1920x1080, 1600x900, 1366x768, 1280x800 and 390x844. Reports and temporary screenshots stay under ignored `test-results/`.
 

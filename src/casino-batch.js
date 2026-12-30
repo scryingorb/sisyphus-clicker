@@ -4,12 +4,12 @@ import {queueReveal} from './reel-presentation.js';
 // A bounded, persisted command. Each completed spin is paid exactly once; only
 // the unspent remainder resumes after a summit return or a reload.
 export function startSpinBatch(s){
- if(s.spinBatch||s.casinoDisabled||s.runSummits<3||s.isResetting||s.spins<1)return null;
+ if(s.spinBatch||s.casinoDisabled||s.casinoOffline||s.isResetting||s.spins<1)return null;
  s.spinBatch={requested:Math.min(10,s.spins),count:0,total:0,jackpot:0,percent:0,distance:0,combinations:{},rounds:[],push:null};
  advanceSpinBatch(s);return s.spinBatch||s.casinoEvent;
 }
 export function advanceSpinBatch(s){
- const job=s.spinBatch;if(!job||s.casinoOffline||s.runSummits<3)return;
+ const job=s.spinBatch;if(!job||s.casinoOffline)return;
  while(job.count<job.requested&&!s.isResetting&&s.spins>0){
   const before=s.obols;
   s.casinoBatchCollect=true;
