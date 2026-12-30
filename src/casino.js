@@ -10,7 +10,7 @@ import { queueReveal, loadReveals } from './reel-presentation.js';
 export const SYMBOLS=['lightning','laurel','coin','boulder','hourglass','flame','lyre','trident'];
 export const SYMBOL_NAMES=['Zeus Lightning','Victory Laurel','Ghost Coin','Enduring Boulder','Hourglass','Golden Flame','Apollo Lyre','Poseidon Trident'];
 export const FATES=[{id:'ares',name:'Ares — Strength',effect:'×1.12 manual impulse and +12% push energy for 120s'}, {id:'hermes',name:'Hermes — Prosperity',effect:'×1.08 height earnings and +8% worker energy (capped) for 120s'}, {id:'athena',name:'Athena — Strategy',effect:'×1.1 reel bursts while a relic is equipped, for 120s'}];
-export function casinoDefaults(){return {...diceState(),spinClaims:[],freeSpinReserve:0,freeSpinsEarned:0,freeSpinNotice:"",spinBatch:null,spinEnergy:0,spins:0,spinClickCooldown:0,spinsEarned:0,activeSpins:0,holdTokens:0,held:Array(5).fill(false),lastSymbols:[],riskDecision:null,casinoSeed:311617,casinoRolls:0,casinoMountain:'',casinoMask:0,jackpotMeter:0,jackpotWins:0,fatePending:0,blessing:'',blessingRemaining:0,reelEffect:'',reelStrength:1,reelRemaining:0,casinoEvent:null,pendingReels:[],reelOverflow:{count:0,total:0}};}
+export function casinoDefaults(){return {...diceState(),reelGrip:0,spinClaims:[],freeSpinReserve:0,freeSpinsEarned:0,freeSpinNotice:"",spinBatch:null,spinEnergy:0,spins:0,spinClickCooldown:0,spinsEarned:0,activeSpins:0,holdTokens:0,held:Array(5).fill(false),lastSymbols:[],riskDecision:null,casinoSeed:311617,casinoRolls:0,casinoMountain:'',casinoMask:0,jackpotMeter:0,jackpotWins:0,fatePending:0,blessing:'',blessingRemaining:0,reelEffect:'',reelStrength:1,reelRemaining:0,casinoEvent:null,pendingReels:[],reelOverflow:{count:0,total:0}};}
 export function randomCasino(s){s.casinoSeed=(Math.imul(s.casinoSeed,1664525)+1013904223)>>>0;return s.casinoSeed/4294967296;}
 export const SYMBOL_WEIGHTS=Array(8).fill(.125),MEGA_ASSIST=.003;
 // Eight equally weighted symbols; a disclosed 0.3% earned-spin alignment keeps Mega attainable.
@@ -37,7 +37,7 @@ export function casinoBonuses(s,kind){
   return bonuses;
 }
 export function casinoFactor(s,kind){return casinoBonuses(s,kind).reduce((n,[,factor])=>n*factor,1);}
-export function tickCasino(s,dt){s.reelRemaining=Math.max(0,(s.reelRemaining||0)-dt);s.blessingRemaining=Math.max(0,(s.blessingRemaining||0)-dt);}
+export function tickCasino(s,dt){s.reelGrip=Math.max(0,(s.reelGrip||0)-dt);s.reelRemaining=Math.max(0,(s.reelRemaining||0)-dt);s.blessingRemaining=Math.max(0,(s.blessingRemaining||0)-dt);}
 export function chooseFate(s,id){if(!s.fatePending||!FATES.some(x=>x.id===id)||s.blessingRemaining>0)return false;s.fatePending--;s.blessing=id;s.blessingRemaining=120;return true;}
 function award(s,amount){s.obols=Math.min(1e100,s.obols+amount);s.earned=Math.min(1e100,s.earned+amount);}
 export function resolveReel(s,symbols,base,summit=false,interactive=false,checkpoint=false){
@@ -90,6 +90,7 @@ export function loadCasino(s,data){
   s.reelEffect=['click','worker','earn'].includes(data.reelEffect)?data.reelEffect:'';s.reelRemaining=s.reelEffect?number(data.reelRemaining,30):0;s.reelStrength=Math.max(1,number(data.reelStrength,1.2));
   // Historical presentations are not replayed on load; the reward was already credited.
   s.casinoEvent=null;
+  s.reelGrip=number(data.reelGrip,2.4);
   s.streakBank=Number.isSafeInteger(data.streakBank)&&data.streakBank>0?data.streakBank:0;
   s.matchStreak=[1,2].includes(data.matchStreak)?data.matchStreak:0;
   s.streakWins=Number.isSafeInteger(data.streakWins)&&data.streakWins>0?data.streakWins:0;

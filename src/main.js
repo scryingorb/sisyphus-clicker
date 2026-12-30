@@ -1,7 +1,6 @@
 import './table.css'
 import sceneArt from './assets/ascent.png'
 import symbols from './assets/symbols.png'
-import { WORKER_PORTRAITS } from './worker-art.js'
 import { loadState, saveState, SAVE_KEY, newState } from './state.js'
 import { GameSession } from './session.js'
 import { settleAndSave } from './simulation.js'
@@ -96,7 +95,9 @@ function fitScene(){
  canvas.hidden=!visible
  if(!visible)return
  if(!scene){
-   const portraits=WORKER_PORTRAITS.map(src=>{const img=new Image();img.src=src;return img})
+   const atlas=new Image()
+   atlas.src=symbols
+   const portraits=[0,1,2,3].map(index=>({atlas,index}))
    scene=new GameScene(canvas,s,portraits)
    scene.arcadeFraming=true;scene.compactNotifications=true
  }
@@ -372,7 +373,7 @@ window.addEventListener('keydown',e=>{
    e.preventDefault()
    if(e.repeat)return
    audio.unlock()
-   if(e.code==='Space'&&(!target||isPush(target)))input.start('space',game.time)
+   if(e.code==='Space')input.start('space',game.time)
    else act(target||'spin-ready')
  }else if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat){e.preventDefault();show('pause')}
 })

@@ -107,3 +107,36 @@ test('desktop and mobile views support empty, busy, shop, dice, late-game and al
   }
  }
 })
+
+test('smallest opening payout stays visible through the reveal, then gravity returns',()=>{
+ const s=Object.assign(fresh(),{casinoTestLuck:'poor'})
+ const g=new GameSession(s), c=new Cabinet(g,events().handlers)
+ g.resume()
+ c.spin()
+ const award=s.climbPushes
+ assert.ok(award>0&&s.obols<1)
+ for(let i=0;i<85;i++){g.tick(1/60);c.tick(1/60)}
+ assert.equal(c.active,null)
+ assert.equal(s.climbPushes,award)
+ assert.match(c.result.caption,/0\.82 Obols/)
+ assert.match(tableView(s,{wallet:s.obols,stock:s.spins,height:award,jackpot:1,streak:0}).header,/>0\.82</)
+ const again=reload(s)
+ assert.ok(again.reelGrip>0 && again.reelGrip<1.1)
+ for(let i=0;i<90;i++)g.tick(1/60)
+ assert.ok(s.climbPushes<award)
+ assert.equal(s.reelGrip,0)
+})
+
+test('banked matches survive interruptions and grant no offline presses',()=>{
+ const state=fresh()
+ for(let i=0;i<9;i++)advanceStreak(state,3)
+ const saved=reload(state)
+ assert.equal(saved.streakBank,3)
+ settleOffline(saved,saved.lastSeen+3600000)
+ assert.equal(saved.spins,3)
+ assert.equal(saved.streakBank,3)
+ const game=new GameSession(saved)
+ game.resume();game.push()
+ assert.equal(saved.spins,6)
+ assert.equal(saved.streakBank,0)
+})

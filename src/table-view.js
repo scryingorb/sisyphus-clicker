@@ -7,7 +7,8 @@ export const faces = [5,6,4,11,7,8,10,9]
 export const artIndex = name => faces[SYMBOLS.indexOf(name)] ?? 5
 export const opening = ['lightning','laurel','coin','hourglass','trident']
 export const compact = n => n < 10000 ? Math.floor(n).toLocaleString('en-US') : format(n)
-export const value = n => n>=1000 ? format(n) : n.toLocaleString('en-US',{maximumFractionDigits:1})
+export const value = n => Math.abs(n)>=1000 || (n!==0&&Math.abs(n)<.01) ? format(n) : n.toLocaleString('en-US',{maximumFractionDigits:Math.abs(n)<1?2:1})
+const coins = n => n<100 ? value(n) : compact(n)
 export const size = mobile => mobile ? [402,864] : [1440,884]
 
 // Scalable cabinet built in independent layers. Static brasswork and reel art
@@ -133,12 +134,12 @@ const profile=()=> {
 let html=rect(0,0,W,m?58:72,0,'#181426')+line(0,m?57:71,W,m?57:71,'#48354b')
 if(m){
 html+=action('stats','Statistics',crest(27,29,38)+rect(0,0,56,56,4,'transparent'))
-html+=sprite(4,75,29,31,'coin')+tx(95,35,compact(ui.wallet),16,700,light)
+html+=sprite(4,75,29,31,'coin')+tx(95,35,coins(ui.wallet),16,700,light)
 html+=spinsIcon(183,29,24)+tx(201,35,compact(ui.stock),16,700,white)
 html+=tool('pause','Pause','pause',320,29,39)+tool('settings','Settings','cog',371,29,39)
 }else{
 html+=action('stats','Records and wardrobe',crest(54,35,55)+tx(91,36,'SISYPHUS',25,700,light,'start',2.7,true)+cap(94,56,'CASINO CLICKER',11,gold,'start',2.8))
-html+=sprite(4,452,35,47,'coin')+star(439,22,5,white)+cap(485,28,'OBOLS',11)+tx(484,53,compact(ui.wallet),23,700,light)+tx(607,51,'+'+value(idleIncome(s))+'/s',14,600,green)
+html+=sprite(4,452,35,47,'coin')+star(439,22,5,white)+cap(485,28,'OBOLS',11)+tx(484,53,coins(ui.wallet),23,700,light)+tx(607,51,'+'+value(idleIncome(s))+'/s',14,600,green)
 html+=line(707,19,707,52,edge)+spinsIcon(749,35,34)+cap(781,28,'SPINS',11)+tx(781,53,compact(ui.stock),23,700,white)
 html+=line(891,19,891,52,edge)+sprite(12,933,35,48,'gem')+star(921,22,5,white)+cap(967,28,'FAVOR',11)+tx(967,53,compact(s.favor),23,700,white)
 for(const [i,[k,label,id]] of [['records','Statistics','album'],['mute','Toggle sound',ui.muted?'muted':'speaker'],['pause','Pause','pause'],['settings','Settings','cog'],['fullscreen','Full screen','full']].entries())html+=tool(k,label,id,1178+54*i,36)
@@ -261,7 +262,7 @@ z+=sprite(5,m?22:45,lineY,m?19:26,'bolt')
 if(m)z+=track(38,lineY-3,80,s.spinEnergy/100,6,'violetBar')+tx(125,lineY+5,Math.floor(s.spinEnergy)+'%',12,600,lav)
 else z+=tx(65,lineY+5,'Spin energy',15,600,'#d8c9ed')+track(161,lineY-4,168,s.spinEnergy/100,8,'violetBar')+tx(339,lineY+5,Math.floor(s.spinEnergy)+' / 100',14,650,lav)+tx(452,lineY+5,'Hold Push or Space',14,500,'#c4b5ce')
 const start=m?184:661
-const message=bank?'Push for +'+compact(bank)+(m?'':' spin'+(bank===1?'':'s')):m?'Match streak':'Match streak'
+const message=bank?'Push for +'+compact(bank)+(m?'':' spin'+(bank===1?'':'s')):ui.streak===2?'1 match left':'Match streak'
 z+=action('rules','How to play',tx(start,lineY+5,message,m?12.5:15,650,bank?gold:'#edd9c9')+
  [0,1,2].map(i=>diamond(w-(m?76:125)+i*(m?19:26),lineY,m?5.5:7,i<ui.streak||bank?gold:'#442340',i<ui.streak||bank?light:'#ac777e')).join('')+
  icon('info',w-(m?17:39),lineY,m?15:18,muteInk)+rect(start-4,lineY-16,w-start,34,3,'transparent'))

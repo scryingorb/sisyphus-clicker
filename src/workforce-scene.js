@@ -55,11 +55,14 @@ export function drawWorkforce(scene,portraits,time,rock,working) {
     scene.rect(x+15*z,y+4*z,3*z,7*z,'#3c4639');
     line(x+12*z,y-9*z,top.x+10*z,top.y+3*z,color);
     line(top.x+10*z,top.y+3*z,rock.x+8*z,rock.y+3*z,i===0?'#739da1':'#6c6e54');
-    // Original shop portraits retain their identities at every equipment stage.
+    // The live climb shares the shop atlas so mobile clients load one image.
     const portrait=portraits[i];
     const comboLift=!scene.reduced&&scene.comboUntil>time?Math.sin(Math.min(1,(scene.comboUntil-time)/.55)*Math.PI)*3*z:0;
     const bob=(i===0?Math.round(Math.sin(phase*2)*z):0)-comboLift;
-    if(portrait?.complete&&portrait.naturalWidth) c.drawImage(portrait,Math.round(x-16*z),Math.round(y-size+bob),Math.round(size),Math.round(size));
+    if(portrait?.atlas?.complete&&portrait.atlas.naturalWidth){
+      const cell=portrait.atlas.naturalWidth/4;
+      c.drawImage(portrait.atlas,portrait.index*cell,0,cell,cell,Math.round(x-16*z),Math.round(y-size+bob),Math.round(size),Math.round(size));
+    }else if(portrait?.complete&&portrait.naturalWidth) c.drawImage(portrait,Math.round(x-16*z),Math.round(y-size+bob),Math.round(size),Math.round(size));
     scene.rect(x+9*z,y-14*z,3*z,14*z,color);
     scene.rect(x+7*z,y-14*z,12*z,3*z,color);
     // The capstan turns in four discrete pixel poses, driven only by scene time.

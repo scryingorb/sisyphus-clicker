@@ -173,7 +173,7 @@ export function prestige(s) {
   const gain=favorGain(s); if(!gain||s.spinBatch) return false;
   s.goldenBoost=0;s.goldenWindow=0;s.goldenCooldown=Math.max(GOLDEN.first,s.goldenCooldown||0);
   s.tollRemaining=0;s.passiveSeconds=0;
-  Object.assign(s,{held:Array(5).fill(false),lastSymbols:[],reelRemaining:0,blessingRemaining:0,casinoEvent:null,casinoMountain:'',casinoMask:0,legacyEnvironmentCycle:false,workerUnlocks:[true,false,false,false],prestigeThreshold:BALANCE.prestigeAt,obols:0,workers:[0,0,0,0],tierUpgrades:[0,0,0,0],defianceCooldown:0,upgrades:[0,0,0],runSummits:0,highWater:0,climbPushes:0,boulderVelocity:0,isResetting:false,returnRemaining:0,defiance:0,boost:0,clickCooldown:0,timeSincePush:.35});
+  Object.assign(s,{held:Array(5).fill(false),lastSymbols:[],reelGrip:0,reelRemaining:0,blessingRemaining:0,casinoEvent:null,casinoMountain:'',casinoMask:0,legacyEnvironmentCycle:false,workerUnlocks:[true,false,false,false],prestigeThreshold:BALANCE.prestigeAt,obols:0,workers:[0,0,0,0],tierUpgrades:[0,0,0,0],defianceCooldown:0,upgrades:[0,0,0],runSummits:0,highWater:0,climbPushes:0,boulderVelocity:0,isResetting:false,returnRemaining:0,defiance:0,boost:0,clickCooldown:0,timeSincePush:.35});
   s.favor+=gain; s.lifetimeFavor+=gain; return true;
 }
 export function buyDivine(s,i) { if(!Number.isInteger(i)||i<0||i>3||s.divine[i]>=100) return false; const cost=2**(s.divine[i]+1); if(s.favor<cost) return false; s.favor-=cost; s.divine[i]++; return true; }
