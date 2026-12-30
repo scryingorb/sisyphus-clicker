@@ -11,6 +11,8 @@ body{margin:0;min-height:100svh;display:grid;place-items:center;overscroll-behav
 #board [role=button].off{opacity:.52;cursor:default}
 #board [role=button]:focus-visible,button:focus-visible{outline:2px solid #ffe9a5;outline-offset:2px}
 @media(hover:hover){#board [role=button]:not(.off):hover,button:not(:disabled):hover{filter:brightness(1.16)}}
+#board .hit:focus-visible rect,#board .hit:hover rect{fill:#fff2bb0c;stroke:#ffe29470}
+#board .hit:active rect{fill:#ffc57329}
 #board [role=button]:active,#board [role=button].pressed{filter:brightness(.84)}
 #push,#spin-ready,#slope{touch-action:none}
 #toast{position:absolute;z-index:6;left:34.5%;top:12%;transform:translateX(-50%);max-width:57%;text-align:center;border-radius:12px;padding:.65em 1.2em;background:#23162ef7;border:1px solid #c78e57;font-size:clamp(13px,1.2vw,19px);font-weight:650;color:#ffe1a2;box-shadow:0 7px 26px #0006;pointer-events:none}

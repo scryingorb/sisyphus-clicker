@@ -359,11 +359,12 @@ const bw=m?97:100,bh=m?42:41,bx=w-18-bw,by=y-(m?6:21)
 const labelSz=m?17:label.length>19?15.5:16.5
 tile+=tx(xc,y-(m?18:6),label,labelSz,650,lock?'#c1b9d1':white)+tx(xc,y+(m?21:18),note,m?12.8:13,550,disabled?muteInk:green)
 const detailKey='detail'+i
-panel+=action(detailKey,label+' details',tile+rect(11,y-z*.6,bx-16,z*1.2,0,'transparent'))
+// Clipped atlas art still contributes its original bounds to SVG hit testing.
+panel+=tile+action(detailKey,label+' details',rect(11,y-z*.6,bx-16,z*1.2,10,'transparent'),'hit')
 let btn=rect(0,0,bw,bh,10,disabled?'#29243a':gem?'#382855':buttonText?'#33294a':paint('currency'),disabled?'#473d57':gem||buttonText?'#715894':'#a06f37')
 if(buttonText)btn+=tx(bw/2,bh/2+5,buttonText,14,600,disabled?muteInk:lav,'middle')
 else btn+=opa(sprite(gem?12:4,19,bh/2,gem?29:26,gem?'gem':'coin'),disabled?.62:1)+tx(61,bh/2+5.5,price,price.length>6?12.5:15,700,disabled?'#c7bfda':gem?lav:gold,'middle')
-panel+=action('buy'+i,`${label} ${buttonText||price}`,g(bx,by,btn),disabled?'muted':'buy')
+panel+=g(bx,by,btn)+action('buy'+i,`${label} ${buttonText||price}`,rect(bx-3,by-2,bw+6,bh+4,11,'transparent'),disabled?'hit muted':'hit buy')
 panel+=line(18,y+(m?65:44),w-18,y+(m?65:44),edge)
 })
 const fy=h-(m?74:26)
